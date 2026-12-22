@@ -1,0 +1,72 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Satis.UrunlerModel
+@{
+    ViewData["Title"] = "Satış ürünleri ve fiyat";
+    var yonetici = User.YoneticiMi();
+}
+<h1 class="h3 mb-1">Satış</h1>
+<p class="text-muted mb-3">
+    Sitede satılan ürünler ve kilo fiyatları. Perakende fiyat paketlere (@string.Join(", ", Model.Ayarlar.Paketler.Select(Model.Ayarlar.PaketAdi))),
+    toptan fiyat yalnızca onaylı firmalara satılan kolilere (@string.Join(", ", Model.Ayarlar.Koliler.Select(Model.Ayarlar.PaketAdi))) uygulanır.
+    Paket fiyatı, paket ağırlığı × kilo fiyatıdır. Fiyatı yönetici girer; verilmiş siparişlerin fiyatı değişmez.
+</p>
+<partial name="_SatisMenu" />
+
+<table class="table align-middle">
+    <thead><tr><th>Ürün</th><th class="sayi">Satılabilir</th><th>Perakende ₺/kg</th><th>Toptan ₺/kg</th><th>Satışta</th><th>Açıklama</th><th></th></tr></thead>
+    <tbody>
+        @for (var i = 0; i < Model.Satirlar.Count; i++)
+        {
+            var (k, u, satilabilir) = Model.Satirlar[i];
+            var hatali = Model.HataliKalem == i;
+            var formId = $"urun{i}";
+            <tr>
+                <td>
+                    @k.Ad
+                    @if (u is not null)
+                    {
+                        <div class="small text-muted">@u.Guncelleyen · @Bicim.Zaman(u.GuncellemeZamani)</div>
+                    }
+                </td>
+                <td class="sayi">
+                    @Bicim.Kg(satilabilir)
+                    @if (satilabilir == 0) { <div class="small text-muted">parti yok</div> }
+                </td>
+                @if (yonetici)
+                {
+                    <td><input form="@formId" name="Girdi.PerakendeTlKg" class="form-control form-control-sm" inputmode="decimal" style="max-width:8rem"
+                               value="@(hatali ? Model.Girdi.PerakendeTlKg?.ToString("0.##") : u?.PerakendeTlKg.ToString("0.##"))" aria-label="@k.Ad perakende fiyat" /></td>
+                    <td><input form="@formId" name="Girdi.ToptanTlKg" class="form-control form-control-sm" inputmode="decimal" style="max-width:8rem"
+                               value="@(hatali ? Model.Girdi.ToptanTlKg?.ToString("0.##") : u?.ToptanTlKg.ToString("0.##"))" aria-label="@k.Ad toptan fiyat" /></td>
+                    <td><input form="@formId" type="checkbox" name="Girdi.SatistaMi" value="true" class="form-check-input"
+                               checked="@(hatali ? Model.Girdi.SatistaMi : u?.SatistaMi ?? false)" aria-label="@k.Ad sitede satışta" /></td>
+                    <td><input form="@formId" name="Girdi.Aciklama" class="form-control form-control-sm" maxlength="300"
+                               value="@(hatali ? Model.Girdi.Aciklama : u?.Aciklama)" aria-label="@k.Ad açıklama" /></td>
+                    <td>
+                        <form method="post" id="@formId">
+                            <input type="hidden" name="Kalem" value="@i" />
+                            <button type="submit" class="btn btn-sm btn-primary">Kaydet</button>
+                        </form>
+                    </td>
+                }
+                else
+                {
+                    <td>@(u is null ? "—" : Bicim.Fiyat(u.PerakendeTlKg))</td>
+                    <td>@(u is null ? "—" : Bicim.Fiyat(u.ToptanTlKg))</td>
+                    <td>@if (u?.SatistaMi == true) { <span class="badge text-bg-success">Satışta</span> } else { <span class="etiket">Satışta değil</span> }</td>
+                    <td class="small">@u?.Aciklama</td>
+                    <td></td>
+                }
+            </tr>
+            @if (hatali)
+            {
+                <tr><td colspan="7"><div asp-validation-summary="All" class="text-danger small" role="alert"></div></td></tr>
+            }
+        }
+    </tbody>
+</table>
+@if (!yonetici)
+{
+    <p class="small text-muted">Fiyatları yalnızca yönetici değiştirir.</p>
+}
+<p class="small text-muted">Ürün sitede yalnızca satışta işaretliyse ve satış partisinde kalanı varsa sipariş edilebilir.</p>

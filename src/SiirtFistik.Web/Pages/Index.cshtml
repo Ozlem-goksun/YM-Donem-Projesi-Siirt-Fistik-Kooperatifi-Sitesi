@@ -1,0 +1,227 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Ana sayfa";
+}
+
+@* 1. Açılış: fıstık dalı fotoğrafı bölümün tamamını kaplar (KK-028, deneme; önceki hali KK-023) *@
+<section class="acilis">
+    <img class="acilis-foto" src="~/img/fistik-dal.webp" asp-append-version="true"
+         alt="Dalında olgunlaşan, pembe kabuklu taze Siirt fıstıkları ve yaprakları" width="1280" height="720" />
+    <div class="container">
+        <div class="acilis-metin">
+            <div class="ust-etiket">Siirt fıstığı üreticilerinin kooperatifi</div>
+            <h1>Siirt Fıstığı <span class="baslik-ikincil">Kooperatifi</span></h1>
+            <p class="mb-4">Üreticinin fıstığını adil tartımla teslim alır, sınıfına göre ayırıp kilo ile ya da toptan satarız.</p>
+            @* KK-040: iki ziyaretçi iki yol: fıstık almak isteyen Ürünler'e, fıstığını satmak isteyen alım bilgisine. *@
+            <div class="acilis-butonlar">
+                <a asp-page="/Urunler" class="btn btn-primary btn-lg">Fıstık satın alın</a>
+                <a href="#alim" class="btn btn-outline-secondary btn-lg">Fıstığınızı bize satın</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* 2. Alım fiyatı (KB-F-06): yöneticinin girdiği en son günlük fiyat; ham tek fiyat, kuru A/B/C (KK-029, KK-036).
+   Hiç fiyat girilmediyse ayardaki örnek fiyat gösterilir ve örnek olduğu yazılır (KK-030). *@
+<section class="bolum pb-0" id="alim">
+    <div class="container">
+        <div class="fiyat-kutusu" aria-live="polite">
+            @if (Model.SonFiyat is { } f)
+            {
+                var bugunku = f.Tarih == DateOnly.FromDateTime(Model.Bugun);
+                <div class="fiyat-kutusu-baslik">@(bugunku ? "Günün alım fiyatı" : "Son ilan edilen alım fiyatı") <span class="fw-normal">· @Bicim.Tarih(f.Tarih)@(Model.OrnekMi ? " · örnek fiyat" : "")</span></div>
+                <dl class="fiyat-satirlari">
+                    <div class="fiyat-satiri">
+                        <dt>Ham (yaş) fıstık</dt>
+                        <dd><span class="fiyat-rakam">@Bicim.Fiyat(f.HamTlKg)</span> <span class="fiyat-birim">₺/kg</span></dd>
+                    </div>
+                    @foreach (var (sinif, fiyat) in new[] { ("A", f.KuruATlKg), ("B", f.KuruBTlKg), ("C", f.KuruCTlKg) })
+                    {
+                        <div class="fiyat-satiri">
+                            <dt>Kuru fıstık · @sinif sınıfı</dt>
+                            <dd><span class="fiyat-rakam">@Bicim.Fiyat(fiyat)</span> <span class="fiyat-birim">₺/kg</span></dd>
+                        </div>
+                    }
+                </dl>
+                <p class="fiyat-kutusu-not">Kuru fıstığın sınıfı teslimatta ölçülen çıtlak oranına göre belirlenir. Teslimata tartım gününün fiyatı uygulanır. Bunlar üreticiden <strong>alım</strong> fiyatlarıdır; satış fiyatlarımız <a href="/Urunler">Ürünler</a> sayfasında.</p>
+            }
+            else
+            {
+                <div class="fiyat-kutusu-baslik">Günün alım fiyatı <span class="fw-normal">· @Bicim.Tarih(Model.Bugun) · örnek fiyat</span></div>
+                <dl class="fiyat-satirlari">
+                    <div class="fiyat-satiri">
+                        <dt>Ham (yaş) fıstık</dt>
+                        <dd><span class="fiyat-rakam">@Bicim.Fiyat(Model.HamTlKg)</span> <span class="fiyat-birim">₺/kg</span></dd>
+                    </div>
+                    <div class="fiyat-satiri">
+                        <dt>Kuru fıstık</dt>
+                        <dd><span class="fiyat-rakam">@Bicim.Fiyat(Model.KuruTlKg)</span> <span class="fiyat-birim">₺/kg</span></dd>
+                    </div>
+                </dl>
+                <p class="fiyat-kutusu-not">Bunlar üreticiden <strong>alım</strong> fiyatlarıdır; satış fiyatlarımız <a href="/Urunler">Ürünler</a> sayfasında.</p>
+            }
+        </div>
+    </div>
+</section>
+
+@* 3. Ham ve kuru (KK-021, KK-029, KK-030): kaydırma eşiği geçilince ham aşama yerini kuru aşamaya bırakır.
+   Geçiş yalnızca 768 piksel ve üstünde, "hareketi azalt" kapalıyken çalışır (gecis.js).
+   Aksi hâlde iki aşama alt alta, durgun gösterilir. Görünür bölüm başlığı yok; ekran okuyucu için gizli başlık var. *@
+<section class="gecis" id="fistikGecis" aria-labelledby="gecisBaslik">
+    <div class="gecis-sahne">
+        <div class="container">
+            <h2 class="visually-hidden" id="gecisBaslik">Ham ve kuru fıstık alımı</h2>
+            <div class="gecis-asamalar">
+                <div class="gecis-asama gecis-asama-ham">
+                    <img class="gecis-gorsel" src="~/img/fistik-ham.webp" asp-append-version="true" width="900" height="900"
+                         alt="Dış kabuğu kırmızımsı, yaprakları ile birlikte dalından yeni toplanmış ham fıstık" />
+                    <div class="gecis-metin">
+                        <h3 class="gecis-kelime">Ham</h3>
+                        <ul class="gecis-bilgi">
+                            <li>Dalından yeni toplanmış, dış kabuğuyla getirilir.</li>
+                            <li>Soyma, yıkama ve kurutma kooperatif tesisinde yapılır.</li>
+                            <li>Yaş ağırlığıyla tartılır; hasattan sonra en kısa sürede teslim edilmelidir.</li>
+                        </ul>
+                        <p class="gecis-fiyat"><span class="gecis-fiyat-rakam">@Bicim.Fiyat(Model.HamTlKg)</span> <span class="gecis-fiyat-birim">₺/kg</span></p>
+                        <p class="gecis-fiyat-not">@(Model.OrnekMi ? "örnek fiyat · günlük ilan edilir" : $"{Bicim.Tarih(Model.SonFiyat!.Tarih)} alım fiyatı")</p>
+                    </div>
+                </div>
+                <div class="gecis-asama gecis-asama-kuru">
+                    <img class="gecis-gorsel" src="~/img/fistik-kuru.webp" asp-append-version="true" width="900" height="900"
+                         alt="Dış kabuğu ayrılmış, ağzı açık kuru fıstık ve fıstık yaprakları" />
+                    <div class="gecis-metin">
+                        <h3 class="gecis-kelime">Kuru</h3>
+                        <ul class="gecis-bilgi">
+                            <li>Dış kabuğu ayrılmış ve kurutulmuş olarak getirilir.</li>
+                            <li>Doğrudan kantara alınır; kalite sınıfı numuneyle belirlenir.</li>
+                            <li>İşleme ve kurutma üreticide tamamlandığı için kilo fiyatı daha yüksektir.</li>
+                        </ul>
+                        @* Kuru fiyat sınıfa göre değişir: en düşük sınıf fiyatı "'dan başlayan fiyatlarla" diye gösterilir. *@
+                        <p class="gecis-fiyat"><span class="gecis-fiyat-rakam">@Bicim.Fiyat(Model.KuruEnDusukTlKg)</span> <span class="gecis-fiyat-birim">₺/kg'dan başlayan fiyatlarla</span></p>
+                        <p class="gecis-fiyat-not">@(Model.OrnekMi ? "örnek fiyat · kalite sınıfına göre artar · günlük ilan edilir" : $"kalite sınıfına göre artar · {Bicim.Tarih(Model.SonFiyat!.Tarih)} alım fiyatı")</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* 4. Kooperatiften satış (KK-040): satıştaki ürünler ve perakende kilo fiyatı; veri yoksa yalnızca yönlendirme. *@
+<section class="bolum serit" aria-labelledby="satisBaslik">
+    <div class="container">
+        <div class="row g-4 align-items-start">
+            <div class="col-lg-5">
+                <h2 class="bolum-baslik" id="satisBaslik">Kooperatiften fıstık alın</h2>
+                <p>Üreticilerden aldığımız fıstığı sınıfına göre ayırıp partiler hâlinde satıyoruz. Çiğ ya da kavrulmuş kabuklu fıstığı ve fıstık içini paketle alabilir, dükkânınız için koliyle toptan sipariş verebilirsiniz.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-page="/Urunler" class="btn btn-primary">Ürünler ve fiyatlar</a>
+                    @if (!User.MusteriMi())
+                    {
+                        <a asp-page="/Kayit" asp-route-tur="Firma" class="btn btn-outline-secondary">Toptan alım için kayıt</a>
+                    }
+                </div>
+            </div>
+            @if (Model.SatistakiUrunler.Count > 0)
+            {
+                <div class="col-lg-6 offset-lg-1">
+                    <dl class="satis-ozet">
+                        @foreach (var g in Model.SatistakiUrunler.GroupBy(u => u.Grup))
+                        {
+                            <div>
+                                <dt>@g.Key</dt>
+                                <dd><span class="satis-ozet-rakam">@Bicim.Fiyat(g.Min(u => u.PerakendeTlKg))</span> ₺/kg'dan</dd>
+                            </div>
+                        }
+                    </dl>
+                    <p class="small mb-0">Perakende satış fiyatı@(Model.SatisOrnekMi ? ", örnek" : ""). @string.Join(", ", Model.Ayarlar.Paketler.Select(Model.Ayarlar.PaketAdi))'lık paketler; dükkân ve şirketlere @string.Join(" ve ", Model.Ayarlar.Koliler.Select(Model.Ayarlar.PaketAdi)) toptan fiyattan.</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@* 5. Neden kooperatif? *@
+<section class="bolum">
+    <div class="container">
+        <h2 class="bolum-baslik">Neden kooperatif?</h2>
+        <div class="row g-3">
+            <div class="col-md-6 col-lg-3">
+                <div class="ozellik">
+                    <svg class="ozellik-ikon" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5v22M9 27h14M5 10h22M5 10l-3 8a3 3 0 0 0 6 0Zm22 0-3 8a3 3 0 0 0 6 0Z" /></svg>
+                    <h3>Adil tartım</h3>
+                    <p>Her teslimatta brüt, dara ve net ağırlık kayda geçer; tartım fişiniz elinize verilir.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="ozellik">
+                    <svg class="ozellik-ikon" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h12l5 5v19H8Z M20 4v5h5 M12 15h9 M12 19h9 M12 23h6" /></svg>
+                    <h3>Şeffaf fiyat</h3>
+                    <p>Alım fiyatı açıkça ilan edilir; ödemenin esasları ana sözleşmede yazılıdır.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="ozellik">
+                    <svg class="ozellik-ikon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8h22v19H5Z M5 13h22 M11 4v7 M21 4v7 M10 18h3 M15 18h3 M20 18h3 M10 22h3 M15 22h3" /></svg>
+                    <h3>Zamanında ödeme</h3>
+                    <p>Ödemeler, ana sözleşmede ve yönetim kurulu kararlarında belirlenen takvime göre yapılır.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="ozellik">
+                    <svg class="ozellik-ikon" viewBox="0 0 32 32" aria-hidden="true"><path d="M11 14a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm10 0a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM3 26c0-5 4-8 8-8s8 3 8 8M17 19c1-1 2.5-1 4-1 4 0 8 3 8 8" /></svg>
+                    <h3>Ortaklık hakları</h3>
+                    <p>Ortaklar genel kurulda söz ve oy hakkına sahiptir; ortak satışın sonucundan ana sözleşmeye göre yararlanır.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* 6. Nasıl ortak olunur (özet): kabuk şerit *@
+<section class="bolum serit">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <h2 class="bolum-baslik">Nasıl ortak olunur?</h2>
+                <ol class="adimlar">
+                    <li>Kimliğinizle kooperatif merkezine başvurun.</li>
+                    <li>Başvurunuz yönetim kurulunda değerlendirilir.</li>
+                    <li>Kabul edilirseniz size bir ortak numarası verilir; teslimatlarınız bu numarayla kayda geçer ve hesabınıza bu numarayla girersiniz.</li>
+                </ol>
+                <a asp-page="/NasilOrtakOlunur">Ortaklık hakkında ayrıntılar</a>
+            </div>
+            <div class="col-lg-5">
+                <h2 class="bolum-baslik">Ortak değil misiniz?</h2>
+                <p>Ortağımız olmasanız da ürününüzü kooperatife teslim edebilirsiniz. Ortak olan ve olmayan üreticilerle yapılan işlemler kayıtlarda ayrı tutulur.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* 7. Alım noktası, çalışma saatleri, iletişim (+ son duyurular) *@
+<section class="bolum">
+    <div class="container">
+        <h2 class="bolum-baslik">Alım noktası, çalışma saatleri ve iletişim</h2>
+        <partial name="_AlimNoktasiBilgisi" />
+
+        @if (Model.SonDuyurular.Count > 0)
+        {
+            <h2 class="bolum-baslik mt-5">Son duyurular</h2>
+            <ul class="duyuru-listesi">
+                @foreach (var d in Model.SonDuyurular)
+                {
+                    <li>
+                        <span class="duyuru-tarih me-2">@Bicim.Tarih(d.YayinZamani)</span>
+                        <a asp-page="/Duyurular/Detay" asp-route-id="@d.Id">@d.Baslik</a>
+                    </li>
+                }
+            </ul>
+            <p class="mt-3 mb-0"><a asp-page="/Duyurular/Index">Tüm duyurular</a></p>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/gecis.js" asp-append-version="true"></script>
+}

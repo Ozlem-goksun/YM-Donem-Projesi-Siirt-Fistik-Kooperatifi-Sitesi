@@ -1,0 +1,84 @@
+@page "/kayit"
+@model KayitModel
+@{
+    // Giriş sayfasıyla aynı görünüm (KK-026).
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Müşteri kaydı";
+    ViewData["YanBaslik"] = "Kayıt";
+}
+<div class="giris-kutu">
+    <h1 class="giris-baslik">Müşteri kaydı</h1>
+    <p class="giris-aciklama">Kayıt olduktan sonra sipariş verebilir ve siparişlerinizi izleyebilirsiniz.</p>
+
+    @* Firma alanları yalnızca "Firma" seçiliyken görünür (CSS :has); tarayıcı desteklemezse hep görünür. *@
+    <form method="post" class="kayit-form" novalidate>
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <input type="hidden" asp-for="ReturnUrl" />
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6 mb-1">Kimin için alıyorsunuz?</legend>
+            <div class="form-check">
+                <input type="radio" class="form-check-input" id="tur-bireysel" name="Girdi.Tur" value="Bireysel" checked="@(Model.Girdi.Tur is null or MusteriTuru.Bireysel)" />
+                <label class="form-check-label" for="tur-bireysel">Kendim için (bireysel)</label>
+            </div>
+            <div class="form-check">
+                <input type="radio" class="form-check-input" id="tur-firma" name="Girdi.Tur" value="Firma" checked="@(Model.Girdi.Tur == MusteriTuru.Firma)" />
+                <label class="form-check-label" for="tur-firma">Dükkânım ya da şirketim için (firma, toptan alım)</label>
+            </div>
+            <span asp-validation-for="Girdi.Tur" class="text-danger small"></span>
+        </fieldset>
+
+        <div class="firma-alanlari">
+            <div class="mb-3">
+                <label asp-for="Girdi.FirmaUnvani" class="form-label"></label>
+                <input asp-for="Girdi.FirmaUnvani" class="form-control" maxlength="150" autocomplete="organization" />
+                <span asp-validation-for="Girdi.FirmaUnvani" class="text-danger small"></span>
+            </div>
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Girdi.VergiNo" class="form-label"></label>
+                    <input asp-for="Girdi.VergiNo" class="form-control" inputmode="numeric" maxlength="10" />
+                    <span asp-validation-for="Girdi.VergiNo" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Girdi.VergiDairesi" class="form-label"></label>
+                    <input asp-for="Girdi.VergiDairesi" class="form-control" maxlength="100" />
+                    <span asp-validation-for="Girdi.VergiDairesi" class="text-danger small"></span>
+                </div>
+            </div>
+            <p class="form-text mt-0">Toptan fiyat, yönetim firma bilgilerinizi onayladıktan sonra uygulanır.</p>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Girdi.AdSoyad" class="form-label"></label>
+            <input asp-for="Girdi.AdSoyad" class="form-control" maxlength="100" autocomplete="name" />
+            <span asp-validation-for="Girdi.AdSoyad" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Girdi.Eposta" class="form-label"></label>
+            <input asp-for="Girdi.Eposta" type="email" class="form-control" maxlength="150" autocomplete="email" aria-describedby="epostaYardim" />
+            <div id="epostaYardim" class="form-text">Girişte bu adresi kullanırsınız.</div>
+            <span asp-validation-for="Girdi.Eposta" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Girdi.Telefon" class="form-label"></label>
+            <input asp-for="Girdi.Telefon" type="tel" class="form-control" autocomplete="tel" />
+            <span asp-validation-for="Girdi.Telefon" class="text-danger small"></span>
+        </div>
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Girdi.Parola" class="form-label"></label>
+                <input asp-for="Girdi.Parola" class="form-control" autocomplete="new-password" aria-describedby="parolaYardim" />
+                <span asp-validation-for="Girdi.Parola" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Girdi.ParolaTekrar" class="form-label"></label>
+                <input asp-for="Girdi.ParolaTekrar" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Girdi.ParolaTekrar" class="text-danger small"></span>
+            </div>
+            <div id="parolaYardim" class="form-text mt-0 mb-3">En az 8 karakter.</div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Kayıt ol</button>
+    </form>
+    <p class="giris-gecis">Hesabınız var mı? <a asp-page="/Panel/Giris" asp-route-rol="Musteri" asp-route-ReturnUrl="@Model.ReturnUrl">Giriş yapın</a></p>
+    <p class="giris-donus"><a href="/">Ana sayfaya dönün</a></p>
+</div>

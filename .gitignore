@@ -1,0 +1,16 @@
+bin/
+obj/
+*.db
+*.db-shm
+*.db-wal
+.vs/
+*.user
+
+# Ders ve kaynak dosyaları: başkasına ait, kodun çalışması için gerekmez (yalnızca yerelde durur)
+*.pptx
+no silver bullet.pdf
+antep-fistigi-6c4f.jpg
+siirt-fistigi-aa-1908065.jpg
+# Denemelerden kalan geçici dosyalar
+cj.txt
+sunum/_*.html

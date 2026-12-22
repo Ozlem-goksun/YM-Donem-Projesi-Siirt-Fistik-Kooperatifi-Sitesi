@@ -1,0 +1,14 @@
+@model Teslimat
+@* Teslimat durumu: iptal kırmızı (ikonlu), ödendi yeşil, diğerleri nötr etiket. *@
+@switch (Model.Durum)
+{
+    case TeslimatDurumu.Iptal:
+        <span class="badge text-bg-danger" title="@Model.IptalGerekcesi">İptal</span>
+        break;
+    case TeslimatDurumu.Odendi:
+        <span class="badge text-bg-success">Ödendi</span>
+        break;
+    default:
+        <span class="etiket">@Bicim.Durum(Model.Durum)</span>
+        break;
+}

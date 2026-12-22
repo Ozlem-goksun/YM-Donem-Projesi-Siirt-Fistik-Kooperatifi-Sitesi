@@ -1,0 +1,137 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Stok.IndexModel
+@{
+    ViewData["Title"] = "Depo stoku";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-1">
+    <h1 class="h3 mb-0">Depo stoku</h1>
+    <a asp-page="/Panel/Stok/Partiler" class="btn btn-outline-secondary btn-sm">Satış partileri</a>
+</div>
+<p class="text-muted mb-3">Kalitesi belirlenen teslimat ödemeye esas ağırlığıyla stoka girer. Tesiste ham fıstık soyulup kuru olarak, kuru fıstık kavrulup ya da kırılıp kavrulmuş fıstık ve fıstık içi olarak stoka girer. Hareketler silinmez.</p>
+
+<table class="table table-sm align-middle mb-4" style="max-width: 40rem">
+    <thead><tr><th>Ürün</th><th class="sayi">Depoda</th><th class="sayi">Satış partilerinde</th><th class="sayi">Kullanılabilir</th></tr></thead>
+    <tbody>
+        @foreach (var k in StokKalemi.Hepsi)
+        {
+            <tr>
+                <td>@k.Ad</td>
+                <td class="sayi">@Bicim.Kg(Model.Durum[k])</td>
+                <td class="sayi">@Bicim.Kg(Model.Durum[k] - Model.Kullanilabilir[k])</td>
+                <td class="sayi fw-semibold">@Bicim.Kg(Model.Kullanilabilir[k])</td>
+            </tr>
+        }
+    </tbody>
+    <tfoot><tr class="fw-semibold"><td>Toplam</td><td class="sayi">@Bicim.Kg(Model.Durum.Values.Sum())</td><td class="sayi">@Bicim.Kg(Model.Durum.Values.Sum() - Model.Kullanilabilir.Values.Sum())</td><td class="sayi">@Bicim.Kg(Model.Kullanilabilir.Values.Sum())</td></tr></tfoot>
+</table>
+<p class="small text-muted mb-4">Satış partisine ayrılan fıstık sitedeki siparişler içindir; elle satış ve işleme yalnızca kullanılabilir stoktan yapılır.</p>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <h2 class="h5">Satış çıkışı <span class="fw-normal small text-muted">(site dışı satış)</span></h2>
+        <form method="post" asp-page-handler="Satis" class="border rounded p-3">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Satis.Kalem" class="form-label"></label>
+                    <select asp-for="Satis.Kalem" class="form-select">
+                        <option value="">Seçin</option>
+                        @for (var i = 0; i < StokKalemi.Hepsi.Count; i++)
+                        {
+                            <option value="@i" selected="@(Model.Satis.Kalem == i)">@StokKalemi.Hepsi[i].Ad</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Satis.Kalem" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Satis.Kg" class="form-label"></label>
+                    <input asp-for="Satis.Kg" class="form-control" inputmode="decimal" />
+                    <span asp-validation-for="Satis.Kg" class="text-danger small"></span>
+                </div>
+                <div class="col-12 mb-3">
+                    <label asp-for="Satis.Alici" class="form-label"></label>
+                    <input asp-for="Satis.Alici" class="form-control" maxlength="150" />
+                    <span asp-validation-for="Satis.Alici" class="text-danger small"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Satışı kaydet</button>
+        </form>
+    </div>
+    <div class="col-lg-6">
+        <h2 class="h5">İşleme</h2>
+        <form method="post" asp-page-handler="Isleme" class="border rounded p-3">
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Isleme.Tur" class="form-label"></label>
+                    <select asp-for="Isleme.Tur" class="form-select">
+                        <option value="">Seçin</option>
+                        <option value="Soyma">Soyma: ham → kuru</option>
+                        <option value="Kavurma">Kavurma: kuru → kavrulmuş</option>
+                        <option value="Kirma">Kırma: kuru → fıstık içi</option>
+                    </select>
+                    <span asp-validation-for="Isleme.Tur" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Isleme.Sinif" class="form-label"></label>
+                    <select asp-for="Isleme.Sinif" class="form-select" asp-items="Html.GetEnumSelectList<KaliteSinifi>()">
+                        <option value="">Seçin</option>
+                    </select>
+                    <span asp-validation-for="Isleme.Sinif" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Isleme.GirdiKg" class="form-label"></label>
+                    <input asp-for="Isleme.GirdiKg" class="form-control" inputmode="decimal" />
+                    <span asp-validation-for="Isleme.GirdiKg" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Isleme.CiktiKg" class="form-label"></label>
+                    <input asp-for="Isleme.CiktiKg" class="form-control" inputmode="decimal" />
+                    <span asp-validation-for="Isleme.CiktiKg" class="text-danger small"></span>
+                </div>
+            </div>
+            <p class="small text-muted">
+                Sınıf: soymada çıkan kuru fıstığın, kavurma ve kırmada işlenen kuru fıstığın sınıfı. Kavrulmuş fıstık sınıfını korur;
+                fıstık içinde sınıf yoktur. Çıkan miktar işleneni aşamaz. Randıman otomatik hesaplanır.
+            </p>
+            <button type="submit" class="btn btn-primary">İşlemeyi kaydet</button>
+        </form>
+    </div>
+</div>
+
+<h2 class="h5">Son hareketler</h2>
+@if (Model.Hareketler.Count == 0)
+{
+    <p class="text-muted">Henüz stok hareketi yok.</p>
+}
+else
+{
+    <table class="table table-sm table-hover align-middle">
+        <thead><tr><th>Zaman</th><th>Hareket</th><th>Ürün</th><th class="sayi">Miktar</th><th>Açıklama</th><th>Kaydeden</th></tr></thead>
+        <tbody>
+            @foreach (var h in Model.Hareketler)
+            {
+                <tr>
+                    <td>@Bicim.Zaman(h.Zaman)</td>
+                    <td>@Bicim.StokHareketi(h.Tur)</td>
+                    <td>@h.Kalem.Ad</td>
+                    <td class="sayi">@(h.Kg > 0 ? "+" : "−")@Bicim.Kg(Math.Abs(h.Kg))</td>
+                    <td>
+                        @if (h.TeslimatId is int tid)
+                        {
+                            <a asp-page="/Panel/Teslimatlar/Fis" asp-route-id="@tid">@h.Aciklama</a>
+                        }
+                        else if (h.SiparisId is int sid)
+                        {
+                            <a asp-page="/Panel/Satis/Siparis" asp-route-id="@sid">@h.Aciklama</a>
+                        }
+                        else
+                        {
+                            @h.Aciklama
+                        }
+                    </td>
+                    <td>@h.Kaydeden</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

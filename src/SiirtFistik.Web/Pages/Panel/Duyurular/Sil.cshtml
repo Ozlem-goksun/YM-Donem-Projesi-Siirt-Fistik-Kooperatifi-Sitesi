@@ -1,0 +1,18 @@
+@page "{id:int}"
+@model SiirtFistik.Web.Pages.Panel.Duyurular.SilModel
+@{
+    ViewData["Title"] = "Duyuruyu sil";
+}
+<h1 class="h3 mb-3">Duyuruyu sil</h1>
+<div class="col-lg-8">
+    <table class="table table-sm">
+        <tr><th class="w-25">Başlık</th><td>@Model.Duyuru.Baslik</td></tr>
+        <tr><th>Yayın tarihi</th><td>@Bicim.Zaman(Model.Duyuru.YayinZamani)</td></tr>
+        <tr><th>Yazan</th><td>@Model.Duyuru.Yazan</td></tr>
+    </table>
+    <div class="alert alert-danger" role="alert">Bu duyuru kalıcı olarak silinecek ve geri getirilemez. Sonra yeniden kullanmak isteyebilirseniz silmek yerine arşivleyin.</div>
+    <form method="post" class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger">Kalıcı olarak sil</button>
+        <a class="btn btn-outline-secondary" asp-page="Index" asp-route-arsiv="@(Model.Duyuru.ArsivdeMi ? "true" : null)">Vazgeç</a>
+    </form>
+</div>

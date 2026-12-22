@@ -1,0 +1,332 @@
+@page "{id:int}"
+@model SiirtFistik.Web.Pages.Panel.Ureticiler.DetayModel
+@{
+    var u = Model.Uretici;
+    var b = Model.Bakiye;
+    ViewData["Title"] = u.AdSoyad;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 m-0">@u.AdSoyad</h1>
+    <div class="no-print">
+        <a asp-page="/Panel/Teslimatlar/Yeni" asp-route-ureticiId="@u.Id" class="btn btn-primary">Tartım gir</a>
+        <a asp-page="Kaydet" asp-route-id="@u.Id" class="btn btn-outline-secondary">Düzenle</a>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Dökümü yazdır</button>
+    </div>
+</div>
+
+<div class="row g-4 mb-2">
+    <div class="col-lg-6">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">T.C. kimlik no</dt><dd class="col-sm-8">@u.TcKimlikNo</dd>
+            <dt class="col-sm-4">Ortaklık</dt>
+            <dd class="col-sm-8">
+                @if (u.OrtakMi)
+                {
+                    @:Ortak · no <strong>@u.OrtakNo</strong>@(u.OrtaklikTarihi is { } ot ? $" · {Bicim.Tarih(ot)} tarihinden beri" : "")
+                    @if (u.OrtakligaKabulEden is not null)
+                    {
+                        <span class="small text-muted">(işleyen: @u.OrtakligaKabulEden)</span>
+                    }
+                }
+                else
+                {
+                    @:Ortak değil
+                    @if (u.OrtaklikBitisTarihi is { } bt)
+                    {
+                        @* Ortaklıktan çıkmış üretici (KB-U-12) *@
+                        <div class="small text-muted">
+                            Eski ortak (no @u.EskiOrtakNo) · ortaklık @Bicim.Tarih(bt) tarihinde sona erdi:
+                            @Bicim.OrtaklikBitisNedeni(u.OrtaklikBitisNedeni!.Value).ToLowerInvariant()@(u.OrtaklikBitisAciklamasi is { } ac ? $" ({ac})" : "")
+                            · işleyen: @u.OrtakliktanCikaran
+                        </div>
+                    }
+                }
+            </dd>
+            <dt class="col-sm-4">IBAN</dt>
+            <dd class="col-sm-8">
+                @if (u.Iban is null)
+                {
+                    <span class="etiket">IBAN yok</span> <span class="small text-muted">Ödeme listesine alınmaz.</span>
+                }
+                else
+                {
+                    <span class="font-monospace">@Bicim.Iban(u.Iban)</span>
+                }
+                @if (u.IbanDegisimZamani is { } iz)
+                {
+                    @* IBAN değişikliğinin izi (KB-UG-08): üretici kendisi değiştirdiyse dikkat çekilir. *@
+                    <div class="small @(u.IbanDegistiren == Uretici.UreticininKendisi ? "fw-semibold" : "text-muted")">
+                        Son değişiklik: @Bicim.Zaman(iz) · @(u.IbanDegistiren == Uretici.UreticininKendisi ? "üretici kendisi değiştirdi (Hesabım)" : u.IbanDegistiren)
+                    </div>
+                }
+            </dd>
+            <dt class="col-sm-4">Köy / mahalle</dt><dd class="col-sm-8">@(u.Koy ?? "—")</dd>
+            <dt class="col-sm-4">Telefon</dt><dd class="col-sm-8">@(u.Telefon ?? "—")</dd>
+            <dt class="col-sm-4">Kayıt tarihi</dt><dd class="col-sm-8">@Bicim.Tarih(u.KayitZamani)</dd>
+        </dl>
+
+        @* Ortaklığa kabul (KB-U-04, KB-U-12): yalnızca yönetici. Numarayı sistem önerir; kâğıttaki eski numara girilebilir. *@
+        @if (!u.OrtakMi && User.YoneticiMi())
+        {
+            var kabulHatasi = ViewData.ModelState[nameof(Model.KabulTarihi)]?.Errors.Count > 0 || ViewData.ModelState[nameof(Model.KabulOrtakNo)]?.Errors.Count > 0;
+            <details class="mt-3 no-print" @(kabulHatasi ? "open" : "")>
+                <summary>Ortaklığa kabul et</summary>
+                <form method="post" asp-page-handler="Ortaklik" asp-route-id="@u.Id" class="mt-2">
+                    <p class="small mb-2">
+                        Yönetim kurulunun kabul kararından sonra işleyin. Sistem sıradaki numarayı önerir; üreticinin kâğıtta kayıtlı
+                        bir ortak numarası varsa onu yazın. Başka üreticiye verilmiş numara (ortaklıktan çıkmışlar dahil) kullanılamaz.
+                        Üretici girişte bu numarayı da kullanır. Geçmiş teslimatların ortaklık bilgisi değişmez.
+                    </p>
+                    <div class="d-flex gap-2 align-items-end flex-wrap">
+                        <div>
+                            <label asp-for="KabulOrtakNo" class="form-label"></label>
+                            <input asp-for="KabulOrtakNo" class="form-control" value="@(Model.KabulOrtakNo ?? Model.SiradakiOrtakNo)" maxlength="@Uretici.OrtakNoAzamiUzunluk" style="width: 10rem" />
+                        </div>
+                        <div>
+                            <label asp-for="KabulTarihi" class="form-label"></label>
+                            <input asp-for="KabulTarihi" type="date" class="form-control" />
+                        </div>
+                        <button type="submit" class="btn btn-primary">Ortak olarak kaydet</button>
+                    </div>
+                    <span asp-validation-for="KabulOrtakNo" class="text-danger small d-block"></span>
+                    <span asp-validation-for="KabulTarihi" class="text-danger small d-block"></span>
+                </form>
+            </details>
+        }
+
+        @* Ortaklıktan çıkış (KB-U-12): yalnızca yönetici. Kayıt ve geçmiş silinmez. *@
+        @if (u.OrtakMi && User.YoneticiMi())
+        {
+            <details class="mt-3 no-print" @(Model.CikisFormuAcik ? "open" : "")>
+                <summary>Ortaklıktan çıkar</summary>
+                <form method="post" asp-page-handler="Cikis" asp-route-id="@u.Id" class="mt-2"
+                      onsubmit="return confirm('@u.AdSoyad ortaklıktan çıkarılsın mı? Üretici bundan sonra ortak değil olarak işlem görür.');">
+                    <p class="small mb-2">
+                        Çıkma, çıkarılma ya da ölüm halinde işleyin. Üretici kaydı ve geçmişi silinmez; ürün teslimine "ortak değil" olarak devam edebilir.
+                        Ortak numarası (@u.OrtakNo) başka üreticiye verilmez. Geçmiş teslimatların ortaklık bilgisi değişmez.
+                    </p>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-sm-4">
+                            <label asp-for="BitisTarihi" class="form-label"></label>
+                            <input asp-for="BitisTarihi" type="date" class="form-control" />
+                        </div>
+                        <div class="col-sm-8">
+                            <label asp-for="BitisNedeni" class="form-label"></label>
+                            <select asp-for="BitisNedeni" class="form-select">
+                                <option value="">Seçin</option>
+                                @foreach (var n in Enum.GetValues<OrtaklikBitisNedeni>())
+                                {
+                                    <option value="@n">@Bicim.OrtaklikBitisNedeni(n)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="BitisAciklamasi" class="form-label"></label>
+                            <input asp-for="BitisAciklamasi" class="form-control" maxlength="@Uretici.OrtaklikBitisAciklamasiAzamiUzunluk" />
+                            <div class="form-text">Çıkarılmada yönetim kurulu kararının tarihi ve sayısı yazılmalıdır.</div>
+                        </div>
+                    </div>
+                    <span asp-validation-for="BitisTarihi" class="text-danger small d-block"></span>
+                    <span asp-validation-for="BitisNedeni" class="text-danger small d-block"></span>
+                    <span asp-validation-for="BitisAciklamasi" class="text-danger small d-block"></span>
+                    <button type="submit" class="btn btn-outline-secondary mt-2">Ortaklıktan çıkar</button>
+                </form>
+            </details>
+        }
+
+        @* Üretici girişi (KB-UG-03): her personel bir kerelik giriş kodu verebilir. *@
+        <div class="border rounded p-3 mt-3 no-print">
+            <h2 class="h6 mb-2">Üretici girişi</h2>
+            @{ var hd = u.HesapDurumu(Model.Simdi); }
+            <p class="mb-2">
+                @if (hd == UreticiHesapDurumu.Etkin)
+                {
+                    <span class="badge text-bg-success">@Bicim.HesapDurumu(hd)</span>
+                }
+                else
+                {
+                    <span class="etiket">@Bicim.HesapDurumu(hd)</span>
+                }
+                @if (hd == UreticiHesapDurumu.KodVerildi)
+                {
+                    <span class="small text-muted">@Bicim.Zaman(u.GirisKoduSonGecerlilik!.Value) tarihine kadar geçerli · veren: @u.GirisKoduVeren</span>
+                }
+                @if (u.SonGirisZamani is { } sg)
+                {
+                    <span class="small text-muted">· son giriş @Bicim.Zaman(sg)</span>
+                }
+                @if (u.KilitliMi(Model.Simdi))
+                {
+                    <span class="small text-danger">· hatalı denemeler nedeniyle @Bicim.Zaman(u.KilitBitisi!.Value) saatine kadar kilitli</span>
+                }
+            </p>
+            @if (Model.YeniGirisKodu is { } kod)
+            {
+                <div class="alert alert-success mb-2" role="status">
+                    <div>Giriş kodu (yalnızca şimdi görünür, sayfa yenilenince kaybolur):</div>
+                    <div class="giris-kod my-1">@kod</div>
+                    <div class="small">
+                        @UreticiGirisKurallari.KodGecerlilikGunu gün geçerli. Kodu üreticiye kendisi olduğunu kimliğinden doğrulayarak verin.
+                        Üretici sitedeki <strong>Giriş → Üretici → İlk kez mi giriyorsunuz?</strong> bağlantısından bu kodla parolasını belirler.
+                        @if (u.OrtakMi) { <span>Ortak no: <strong>@u.OrtakNo</strong>.</span> }
+                    </div>
+                </div>
+            }
+            <form method="post" asp-page-handler="GirisKodu" asp-route-id="@u.Id"
+                  onsubmit="@(hd == UreticiHesapDurumu.Etkin ? "return confirm('Üreticinin mevcut parolası geçersiz olacak ve açık oturumu kapanacak. Yeni kod verilsin mi?')" : null)">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                    @(hd == UreticiHesapDurumu.Yok ? "Giriş kodu ver" : hd == UreticiHesapDurumu.Etkin ? "Parolayı sıfırla (yeni kod ver)" : "Yeni giriş kodu ver")
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        @* Bakiye (KB-B-02). Alacak hiçbir zaman eksi olmaz (KB-B-03). *@
+        <div class="border rounded p-3">
+            <h2 class="h6 mb-2">Bakiye</h2>
+            <table class="table table-sm mb-2">
+                <tbody>
+                    <tr><td>Ödenmemiş hakediş</td><td class="sayi">@Bicim.Tl(b.OdenmemisHakedis)</td></tr>
+                    <tr><td>Ödenmemiş net değer <span class="small text-muted">(kesintiler düşülmüş)</span></td><td class="sayi">@Bicim.Tl(b.OdenmemisNetDeger)</td></tr>
+                    <tr><td>Açık avans</td><td class="sayi">− @Bicim.Tl(b.AcikAvans)</td></tr>
+                    <tr class="fw-semibold"><td>Alacak</td><td class="sayi">@Bicim.Tl(b.Alacak)</td></tr>
+                    <tr><td>Ödeme listesinde, onay bekleyen</td><td class="sayi">@Bicim.Tl(b.ListedeOdemeBekleyen)</td></tr>
+                    <tr><td>Ödenen net <span class="small text-muted">(hakediş @Bicim.Tl(b.OdenenHakedis), kesinti @Bicim.Tl(b.OdenenKesinti))</span></td><td class="sayi">@Bicim.Tl(b.OdenenNet)</td></tr>
+                </tbody>
+            </table>
+            @if (b.KaliteBekleyenSayisi > 0 || b.FiyatBekleyenSayisi > 0)
+            {
+                <p class="small text-muted mb-0">
+                    Hesaba katılmayan:
+                    @if (b.KaliteBekleyenSayisi > 0) { <span>@b.KaliteBekleyenSayisi teslimat kalite bekliyor.</span> }
+                    @if (b.FiyatBekleyenSayisi > 0) { <span>@b.FiyatBekleyenSayisi teslimatın tartım gününün fiyatı girilmedi.</span> }
+                </p>
+            }
+        </div>
+
+        @if (User.YoneticiMi())
+        {
+            <details class="mt-3 no-print" @(ViewData.ModelState.IsValid ? "" : "open")>
+                <summary>Avans ver</summary>
+                <form method="post" asp-page-handler="Avans" asp-route-id="@u.Id" class="mt-2">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <p class="small">
+                        Verilebilecek en çok: <strong>@Bicim.Tl(Model.VerilebilecekAvans)</strong>
+                        <span class="text-muted">(ödenmemiş net değerin %@Model.Kesinti.AvansAzamiYuzde.ToString("0.##") kadarı, açık avans düşülmüş)</span>
+                    </p>
+                    <div class="row">
+                        <div class="col-sm-5 mb-2">
+                            <label asp-for="AvansTutari" class="form-label"></label>
+                            <input asp-for="AvansTutari" class="form-control" inputmode="decimal" />
+                            <span asp-validation-for="AvansTutari" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-7 mb-2">
+                            <label asp-for="AvansAciklamasi" class="form-label"></label>
+                            <input asp-for="AvansAciklamasi" class="form-control" maxlength="@Avans.AciklamaAzamiUzunluk" />
+                            <span asp-validation-for="AvansAciklamasi" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Avansı kaydet</button>
+                </form>
+            </details>
+        }
+    </div>
+</div>
+
+<h2 class="h5 mt-4">Teslimatlar <small class="text-muted">· net: ham @Bicim.Kg(Model.Ozet.Ham.ToplamNetKg), kuru @Bicim.Kg(Model.Ozet.Kuru.ToplamNetKg) (iptaller hariç)</small></h2>
+@if (Model.Teslimatlar.Count == 0)
+{
+    <p class="text-muted">Henüz teslimat yok.</p>
+}
+else
+{
+    <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Fiş no</th><th>Tartım</th><th>Ürün</th><th class="sayi">Net</th><th class="sayi">Nem</th>
+                <th class="sayi">Ödemeye esas</th><th class="sayi">Hakediş</th><th>Durum</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in Model.Teslimatlar)
+            {
+                <tr class="@(t.Durum == TeslimatDurumu.Iptal ? "iptal" : "")">
+                    <td><a asp-page="/Panel/Teslimatlar/Fis" asp-route-id="@t.Id">@t.FisNo</a></td>
+                    <td>@Bicim.Zaman(t.TartimZamani)</td>
+                    <td><span class="etiket">@Bicim.Kalem(t.UrunTuru, t.Sinif)</span></td>
+                    <td class="sayi">@Bicim.Kg(t.NetKg)</td>
+                    <td class="sayi">@(t.NemYuzde is null ? "—" : Bicim.Yuzde(t.NemYuzde.Value))</td>
+                    <td class="sayi">@(t.OdemeyeEsasKg is null ? "—" : Bicim.Kg(t.OdemeyeEsasKg.Value))</td>
+                    <td class="sayi">@(Model.Hakedisler.TryGetValue(t.Id, out var h) ? Bicim.Tl(h) : "—")</td>
+                    <td><partial name="/Pages/Panel/Teslimatlar/_DurumEtiketi.cshtml" model="t" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+}
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-6">
+        <h2 class="h5">Avanslar</h2>
+        @if (Model.Avanslar.Count == 0)
+        {
+            <p class="text-muted">Avans verilmedi.</p>
+        }
+        else
+        {
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Tarih</th><th class="sayi">Tutar</th><th>Açıklama</th><th>Veren</th><th>Durum</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Avanslar)
+                    {
+                        <tr>
+                            <td>@Bicim.Zaman(a.Zaman)</td>
+                            <td class="sayi">@Bicim.Tl(a.Tutar)</td>
+                            <td>@a.Aciklama</td>
+                            <td>@a.Veren</td>
+                            <td>
+                                @if (a.Durum == AvansDurumu.Kapandi)
+                                {
+                                    <span class="badge text-bg-success">Mahsup edildi</span>
+                                }
+                                else
+                                {
+                                    <span class="etiket">@Bicim.AvansDurumu(a.Durum)</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+    <div class="col-lg-6">
+        <h2 class="h5">Ödemeler</h2>
+        @if (Model.Odemeler.Count == 0)
+        {
+            <p class="text-muted">Ödeme listesine girmedi.</p>
+        }
+        else
+        {
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Liste</th><th class="sayi">Hakediş</th><th class="sayi">Kesinti</th><th class="sayi">Avans</th><th class="sayi">Net</th><th>Durum</th></tr></thead>
+                <tbody>
+                    @foreach (var (s, l) in Model.Odemeler)
+                    {
+                        <tr>
+                            <td><a asp-page="/Panel/Odemeler/Detay" asp-route-id="@l.Id">@l.No</a></td>
+                            <td class="sayi">@Bicim.Tl(s.Hakedis)</td>
+                            <td class="sayi">@Bicim.Tl(s.ToplamKesinti)</td>
+                            <td class="sayi">@Bicim.Tl(s.AvansMahsubu)</td>
+                            <td class="sayi fw-semibold">@Bicim.Tl(s.Net)</td>
+                            <td><partial name="/Pages/Panel/Odemeler/_ListeDurumu.cshtml" model="l.Durum" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

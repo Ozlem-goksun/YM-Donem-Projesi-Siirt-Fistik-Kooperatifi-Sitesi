@@ -1,0 +1,45 @@
+@model IEnumerable<Teslimat>
+@{
+    var ureticiGoster = Model.Any(t => t.Uretici is not null);
+}
+<table class="table table-sm table-hover align-middle">
+    <thead>
+        <tr>
+            <th>Fiş no</th>
+            <th>Tartım</th>
+            <th>Sıra</th>
+            @if (ureticiGoster) { <th>Üretici</th> }
+            <th>Tür</th>
+            <th>Ortaklık (tartımda)</th>
+            <th class="sayi">Brüt</th>
+            <th class="sayi">Dara</th>
+            <th class="sayi">Net</th>
+            <th>Kalite</th>
+            <th class="sayi">Ödemeye esas</th>
+            <th>Durum</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var t in Model)
+        {
+            var iptal = t.Durum == TeslimatDurumu.Iptal;
+            <tr class="@(iptal ? "iptal" : "")">
+                <td><a asp-page="/Panel/Teslimatlar/Fis" asp-route-id="@t.Id">@t.FisNo</a></td>
+                <td>@Bicim.Zaman(t.TartimZamani)</td>
+                <td>@(t.SiraNo?.ToString() ?? "—")</td>
+                @if (ureticiGoster)
+                {
+                    <td><a asp-page="/Panel/Ureticiler/Detay" asp-route-id="@t.UreticiId">@t.Uretici?.AdSoyad</a></td>
+                }
+                <td><span class="etiket">@Bicim.TurKisa(t.UrunTuru)</span></td>
+                <td>@(t.UreticiOrtakMiydi ? "Ortak" : "Ortak değil")</td>
+                <td class="sayi">@Bicim.Kg(t.BrutKg)</td>
+                <td class="sayi">@Bicim.Kg(t.DaraKg)</td>
+                <td class="sayi fw-semibold">@Bicim.Kg(t.NetKg)</td>
+                <td>@(t.NemYuzde is null ? "—" : (t.Sinif is null ? "" : $"{t.Sinif} · ") + "nem " + Bicim.Yuzde(t.NemYuzde.Value))</td>
+                <td class="sayi">@(t.OdemeyeEsasKg is null ? "—" : Bicim.Kg(t.OdemeyeEsasKg.Value))</td>
+                <td><partial name="/Pages/Panel/Teslimatlar/_DurumEtiketi.cshtml" model="t" /></td>
+            </tr>
+        }
+    </tbody>
+</table>

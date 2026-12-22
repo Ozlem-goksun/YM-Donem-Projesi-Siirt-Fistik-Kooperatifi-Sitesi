@@ -1,0 +1,123 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Satis.SiparisModel
+@{
+    var s = Model.Siparis;
+    var m = s.Musteri!;
+    ViewData["Title"] = $"Sipariş {s.No}";
+}
+<p class="mb-1"><a asp-page="/Panel/Satis/Index">&larr; Siparişler</a></p>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+    <h1 class="h3 mb-0">Sipariş @s.No</h1>
+    <partial name="_SiparisDurumu" model="s.Durum" />
+</div>
+<p class="text-muted mb-3">@Bicim.Zaman(s.Zaman) · @(s.ToptanMi ? "Toptan koli içerir" : "Perakende") · @Bicim.TeslimSekli(s.TeslimSekli)</p>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h2 class="h5">Ürünler</h2>
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Ürün</th><th>Parti</th><th class="sayi">Adet</th><th class="sayi">Paket fiyatı</th><th class="sayi">Tutar</th></tr></thead>
+            <tbody>
+                @foreach (var x in s.Satirlar)
+                {
+                    <tr>
+                        <td>@x.UrunAdi</td>
+                        <td>
+                            @foreach (var t in x.Tahsisler)
+                            {
+                                <div><a asp-page="/Panel/Stok/Parti" asp-route-id="@t.PartiId">@t.Parti.No</a> <span class="text-muted small">@Bicim.Kg(t.Kg)</span></div>
+                            }
+                        </td>
+                        <td class="sayi">@x.Adet × @x.PaketAdi<div class="small text-muted">@Bicim.Kg(x.Kg)</div></td>
+                        <td class="sayi">@Bicim.Tl(x.PaketFiyatiTl)<div class="small text-muted">@Bicim.Fiyat(x.BirimFiyatTlKg) ₺/kg</div></td>
+                        <td class="sayi">@Bicim.Tl(x.TutarTl)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr><td colspan="4">Ara toplam</td><td class="sayi">@Bicim.Tl(s.AraToplamTl)</td></tr>
+                <tr><td colspan="4">Kargo</td><td class="sayi">@Bicim.Tl(s.KargoUcretiTl)</td></tr>
+                <tr class="fw-semibold"><td colspan="4">Toplam</td><td class="sayi">@Bicim.Tl(s.ToplamTl)</td></tr>
+            </tfoot>
+        </table>
+
+        <h2 class="h5 mt-4">Geçmiş</h2>
+        <ul class="list-unstyled small">
+            <li>@Bicim.Zaman(s.Zaman) · sipariş verildi</li>
+            @if (s.OdemeOnayZamani is { } oz) { <li>@Bicim.Zaman(oz) · ödeme onaylandı · @s.OdemeyiOnaylayan</li> }
+            @if (s.GonderimZamani is { } gz) { <li>@Bicim.Zaman(gz) · @(s.TeslimSekli == TeslimSekli.Kargo ? "kargoya verildi" : "teslime hazır") · @s.Gonderen @(s.KargoTakipNo is null ? "" : $"· takip no {s.KargoTakipNo}")</li> }
+            @if (s.TeslimZamani is { } tz) { <li>@Bicim.Zaman(tz) · teslim edildi · @s.TeslimEden</li> }
+            @if (s.IptalZamani is { } iz) { <li class="text-danger">@Bicim.Zaman(iz) · iptal · @s.IptalEden · @s.IptalGerekcesi</li> }
+        </ul>
+    </div>
+
+    <div class="col-lg-5">
+        <h2 class="h5">Müşteri ve teslim</h2>
+        <dl class="row small">
+            <dt class="col-4">Müşteri</dt>
+            <dd class="col-8"><a asp-page="/Panel/Satis/Musteriler" asp-route-Ara="@m.Eposta">@m.GorunenAd</a> <span class="text-muted">· @Bicim.FirmaDurumu(m.FirmaDurumu)</span></dd>
+            <dt class="col-4">E-posta</dt><dd class="col-8">@m.Eposta</dd>
+            <dt class="col-4">Teslim alacak</dt><dd class="col-8">@s.AliciAdi · @s.Telefon</dd>
+            @if (s.Adres is not null)
+            {
+                <dt class="col-4">Adres</dt><dd class="col-8" style="white-space: pre-line">@s.Adres</dd>
+            }
+            @if (s.Not is not null)
+            {
+                <dt class="col-4">Not</dt><dd class="col-8" style="white-space: pre-line">@s.Not</dd>
+            }
+        </dl>
+
+        @switch (s.Durum)
+        {
+            case SiparisDurumu.OdemeBekleniyor:
+                <div class="border rounded p-3 mb-3">
+                    <h3 class="h6">Ödeme</h3>
+                    <p class="small">Müşteri <strong>@Bicim.Tl(s.ToplamTl)</strong> tutarını, açıklamaya <strong>@s.No</strong> yazarak havale/EFT ile gönderir. Tutar hesaba geçince onaylayın.</p>
+                    <form method="post" asp-page-handler="Odeme" asp-route-id="@s.Id">
+                        <button type="submit" class="btn btn-primary">Ödeme hesaba geçti, onayla</button>
+                    </form>
+                </div>
+                <details class="border rounded p-3">
+                    <summary>Siparişi iptal et</summary>
+                    <form method="post" asp-page-handler="Iptal" asp-route-id="@s.Id" class="mt-2">
+                        <label for="gerekce" class="form-label">Gerekçe</label>
+                        <input id="gerekce" name="Gerekce" class="form-control mb-2" maxlength="200" placeholder="ör. Ödeme 3 gün içinde gelmedi" />
+                        <button type="submit" class="btn btn-outline-secondary" onclick="return confirm('Sipariş iptal edilsin mi?')">İptal et</button>
+                    </form>
+                </details>
+                break;
+            case SiparisDurumu.Hazirlaniyor when s.TeslimSekli == TeslimSekli.Kargo:
+                <form method="post" asp-page-handler="Kargo" asp-route-id="@s.Id" class="border rounded p-3">
+                    <h3 class="h6">Kargoya ver</h3>
+                    <label for="takip" class="form-label">Kargo takip no <span class="text-muted">(isteğe bağlı)</span></label>
+                    <input id="takip" name="TakipNo" class="form-control mb-2" maxlength="50" />
+                    <button type="submit" class="btn btn-primary">Kargoya verildi</button>
+                </form>
+                break;
+            case SiparisDurumu.Hazirlaniyor:
+                <form method="post" asp-page-handler="Hazir" asp-route-id="@s.Id" class="border rounded p-3">
+                    <h3 class="h6">Alım noktasından teslim</h3>
+                    <p class="small">Paket hazırlanınca müşteri "teslime hazır" görür.</p>
+                    <button type="submit" class="btn btn-primary">Teslime hazır</button>
+                </form>
+                break;
+            case SiparisDurumu.Kargoda:
+            case SiparisDurumu.TeslimeHazir:
+                <form method="post" asp-page-handler="Teslim" asp-route-id="@s.Id" class="border rounded p-3">
+                    <h3 class="h6">Teslim</h3>
+                    <button type="submit" class="btn btn-primary">Teslim edildi</button>
+                </form>
+                break;
+        }
+        @if (s.Durum is not (SiparisDurumu.OdemeBekleniyor or SiparisDurumu.Iptal))
+        {
+            <p class="small text-muted mt-3">Ödemesi alınmış sipariş sistemde iptal edilemez; iade kuralı henüz belirlenmedi (B-014).</p>
+        }
+    </div>
+</div>

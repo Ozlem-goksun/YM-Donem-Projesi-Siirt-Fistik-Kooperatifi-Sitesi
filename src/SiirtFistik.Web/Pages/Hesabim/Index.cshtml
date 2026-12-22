@@ -1,0 +1,174 @@
+@page
+@model SiirtFistik.Web.Pages.Hesabim.IndexModel
+@{
+    var d = Model.Dokum;
+    var b = d.Bakiye;
+    ViewData["Title"] = "Hesabım";
+}
+<partial name="_HesabimBaslik" model="d.Uretici" />
+
+<div class="container pb-5">
+    @if (TempData["Bilgi"] is string bilgi)
+    {
+        <div class="alert alert-success">@bilgi</div>
+    }
+
+    @* Özet (KB-UG-07). Hesap çekirdekteki bakiye kuralıyla, panelle aynı yapılır (KB-B-02). *@
+    <section aria-labelledby="ozetBaslik">
+        <h2 class="hesabim-bolum" id="ozetBaslik">Hesap özeti</h2>
+        <dl class="hesabim-ozet">
+            <div>
+                <dt>Alacağınız</dt>
+                <dd>@Bicim.Tl(b.Alacak)</dd>
+                <p>Kalitesi belirlenmiş, henüz ödeme listesine girmemiş teslimatların net değeri; açık avans düşülmüş.</p>
+            </div>
+            <div>
+                <dt>Ödeme onayı bekleyen</dt>
+                <dd>@Bicim.Tl(b.ListedeOdemeBekleyen)</dd>
+                <p>Ödeme listesine alındı; yönetici onaylayınca bankaya gönderilir.</p>
+            </div>
+            <div>
+                <dt>Açık avans</dt>
+                <dd>@Bicim.Tl(b.AcikAvans)</dd>
+                <p>Sonraki ödemeden düşülecek.</p>
+            </div>
+            <div>
+                <dt>Bugüne kadar ödenen</dt>
+                <dd>@Bicim.Tl(b.OdenenNet)</dd>
+                <p>Hakediş @Bicim.Tl(b.OdenenHakedis), kesintiler @Bicim.Tl(b.OdenenKesinti).</p>
+            </div>
+        </dl>
+        @if (b.KaliteBekleyenSayisi > 0 || b.FiyatBekleyenSayisi > 0)
+        {
+            <p class="small text-muted">
+                Henüz hesaba katılmayan:
+                @if (b.KaliteBekleyenSayisi > 0) { <span>@b.KaliteBekleyenSayisi teslimatınızın kalitesi belirlenmedi.</span> }
+                @if (b.FiyatBekleyenSayisi > 0) { <span>@b.FiyatBekleyenSayisi teslimatınızın tartım gününün fiyatı henüz ilan edilmedi.</span> }
+            </p>
+        }
+        @if (Model.SonFiyat is { } f)
+        {
+            <p class="hesabim-fiyat">
+                <strong>@Bicim.Tarih(f.Tarih)</strong> alım fiyatı: ham @Bicim.Fiyat(f.HamTlKg) ₺/kg ·
+                kuru A @Bicim.Fiyat(f.KuruATlKg), B @Bicim.Fiyat(f.KuruBTlKg), C @Bicim.Fiyat(f.KuruCTlKg) ₺/kg.
+                <span class="text-muted">Teslimatınıza tartım gününün fiyatı uygulanır.</span>
+            </p>
+        }
+    </section>
+
+    <section aria-labelledby="teslimatBaslik">
+        <h2 class="hesabim-bolum" id="teslimatBaslik">Teslimatlarım
+            <small>· net ham @Bicim.Kg(d.Ozet.Ham.ToplamNetKg), kuru @Bicim.Kg(d.Ozet.Kuru.ToplamNetKg) (iptaller hariç)</small>
+        </h2>
+        @if (d.Teslimatlar.Count == 0)
+        {
+            <p class="text-muted">Henüz teslimatınız yok.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle hesabim-tablo">
+                    <thead>
+                        <tr>
+                            <th>Fiş no</th><th>Tartım</th><th>Ürün</th><th class="sayi">Net</th>
+                            <th class="sayi">Ödemeye esas</th><th class="sayi">Hakediş</th><th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in d.Teslimatlar)
+                        {
+                            <tr class="@(t.Durum == TeslimatDurumu.Iptal ? "iptal" : "")">
+                                <td><a asp-page="/Hesabim/Fis" asp-route-id="@t.Id">@t.FisNo</a></td>
+                                <td>@Bicim.Zaman(t.TartimZamani)</td>
+                                <td><span class="etiket">@Bicim.Kalem(t.UrunTuru, t.Sinif)</span></td>
+                                <td class="sayi">@Bicim.Kg(t.NetKg)</td>
+                                <td class="sayi">@(t.OdemeyeEsasKg is null ? "—" : Bicim.Kg(t.OdemeyeEsasKg.Value))</td>
+                                <td class="sayi">@(d.Hakedisler.TryGetValue(t.Id, out var h) ? Bicim.Tl(h) : "—")</td>
+                                <td><partial name="/Pages/Panel/Teslimatlar/_DurumEtiketi.cshtml" model="t" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="small text-muted">Hakedişten stopaj (%@Model.Kesinti.StopajYuzde.ToString("0.##")), borsa tescil (%@Model.Kesinti.BorsaTescilYuzde.ToString("0.##")) ve Bağ-Kur (%@Model.Kesinti.BagKurYuzde.ToString("0.##")) kesilir. Ayrıntı için fiş numarasına tıklayın.</p>
+        }
+    </section>
+
+    <div class="row g-4">
+        <section class="col-lg-7" aria-labelledby="odemeBaslik">
+            <h2 class="hesabim-bolum" id="odemeBaslik">Ödemelerim</h2>
+            @if (!Model.Odemeler.Any())
+            {
+                <p class="text-muted">Henüz ödeme yapılmadı.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle hesabim-tablo">
+                        <thead><tr><th>Liste</th><th class="sayi">Hakediş</th><th class="sayi">Kesinti</th><th class="sayi">Avans</th><th class="sayi">Net ödeme</th><th>Durum</th></tr></thead>
+                        <tbody>
+                            @foreach (var (s, l) in Model.Odemeler)
+                            {
+                                <tr>
+                                    <td>@l.No<div class="small text-muted">@Bicim.Tarih(l.KararZamani ?? l.HazirlanmaZamani)</div></td>
+                                    <td class="sayi">@Bicim.Tl(s.Hakedis)</td>
+                                    <td class="sayi">@Bicim.Tl(s.ToplamKesinti)</td>
+                                    <td class="sayi">@Bicim.Tl(s.AvansMahsubu)</td>
+                                    <td class="sayi fw-semibold">@Bicim.Tl(s.Net)</td>
+                                    <td>
+                                        @if (l.Durum == OdemeListesiDurumu.Onaylandi)
+                                        {
+                                            <span class="badge text-bg-success">Ödendi</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="etiket">Onay bekliyor</span>
+                                        }
+                                        <div class="small text-muted">@Bicim.IbanMaskeli(s.Iban)</div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+        <section class="col-lg-5" aria-labelledby="avansBaslik">
+            <h2 class="hesabim-bolum" id="avansBaslik">Avanslarım</h2>
+            @if (d.Avanslar.Count == 0)
+            {
+                <p class="text-muted">Avans almadınız.</p>
+            }
+            else
+            {
+                <table class="table table-sm align-middle hesabim-tablo">
+                    <thead><tr><th>Tarih</th><th class="sayi">Tutar</th><th>Durum</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in d.Avanslar)
+                        {
+                            <tr>
+                                <td>@Bicim.Tarih(a.Zaman)<div class="small text-muted">@a.Aciklama</div></td>
+                                <td class="sayi">@Bicim.Tl(a.Tutar)</td>
+                                <td>
+                                    @if (a.Durum == AvansDurumu.Kapandi)
+                                    {
+                                        <span class="badge text-bg-success">Mahsup edildi</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="etiket">@Bicim.AvansDurumu(a.Durum)</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+    </div>
+
+    <p class="small text-muted mt-4 mb-0">
+        Kayıtlarınızda bir yanlışlık görürseniz fiş numarasıyla birlikte kooperatif bürosuna başvurun.
+        Bu sayfadaki bilgiler örnek veridir (BMH-405 ders projesi).
+    </p>
+</div>

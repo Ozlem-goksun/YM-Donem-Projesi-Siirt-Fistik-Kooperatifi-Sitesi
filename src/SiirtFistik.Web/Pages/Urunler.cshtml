@@ -1,0 +1,150 @@
+@page
+@model SiirtFistik.Web.Pages.UrunlerModel
+@{
+    ViewData["Title"] = "Ürünler";
+    var a = Model.Ayarlar;
+    var musteri = User.MusteriMi();
+    string Paketler(IEnumerable<decimal> kglar) => string.Join(", ", kglar.Select(a.PaketAdi));
+}
+<div class="sayfa-baslik">
+    <div class="container">
+        <div class="ust-etiket">Kooperatiften satış</div>
+        <h1>Siirt fıstığı <span class="baslik-ikincil">doğrudan kooperatiften</span></h1>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <p class="urun-giris">
+        Üreticilerden teslim aldığımız fıstığı sınıfına göre ayırır, kendi tesisimizde kurutur, kavurur ya da kırarız.
+        Her pakette kooperatifimizin adı, sınıf, hasat yılı ve parti numarası yazılıdır.
+    </p>
+
+    @if (Model.Gruplar.Count == 0)
+    {
+        <p class="text-muted">Şu an satışta ürün yok. Yeni hasat partileri hazırlanınca burada görünür.</p>
+    }
+    else
+    {
+        <div class="magaza">
+            <aside class="magaza-yan" aria-label="Kategoriler ve satış bilgisi">
+                <h2 class="magaza-yan-baslik">Kategoriler</h2>
+                <nav class="magaza-kategoriler">
+                    @foreach (var g in Model.Gruplar)
+                    {
+                        <a href="#@g.Kimlik"><span>@g.Ad</span><span class="magaza-sayi">@g.Urunler.Count</span></a>
+                    }
+                </nav>
+                <ul class="urun-ozellikler">
+                    <li><strong>Paket</strong> @Paketler(a.Paketler)</li>
+                    <li><strong>Toptan koli</strong> @Paketler(a.Koliler), onaylı firmalara</li>
+                    <li><strong>Teslim</strong> kargo @Bicim.Tl(a.KargoUcretiTl) ya da alım noktasından ücretsiz</li>
+                    <li><strong>Ödeme</strong> havale/EFT</li>
+                </ul>
+            </aside>
+
+            <div class="magaza-icerik">
+                @foreach (var g in Model.Gruplar)
+                {
+                    <section class="magaza-grup" id="@g.Kimlik" aria-labelledby="baslik-@g.Kimlik">
+                        <header class="magaza-grup-bas">
+                            <div>
+                                <h2 class="magaza-grup-baslik" id="baslik-@g.Kimlik">@g.Ad</h2>
+                                <p class="magaza-grup-aciklama">@g.Aciklama</p>
+                            </div>
+                            <span class="magaza-grup-sayi">@g.Urunler.Count ürün</span>
+                        </header>
+
+                        <div class="urun-kartlar">
+                            @foreach (var k in g.Urunler)
+                            {
+                                var u = k.Urun;
+                                var stokta = k.Satilabilir >= a.Paketler.Min();
+                                <article class="urun-kart @(stokta ? "" : "tukendi")" aria-labelledby="urun-@u.Id">
+                                    <div class="urun-kart-gorsel">
+                                        @if (g.Gorsel is not null)
+                                        {
+                                            <img src="@Url.Content(g.Gorsel)" width="@g.GorselBoyu" height="@g.GorselBoyu" alt="@g.GorselAlt" loading="lazy" />
+                                        }
+                                        else
+                                        {
+                                            <partial name="_FistikPaketi" model="u" />
+                                        }
+                                        @if (!stokta) { <span class="etiket urun-kart-durum">Tükendi</span> }
+                                    </div>
+                                    <div class="urun-kart-govde">
+                                        <p class="urun-kart-grup">@g.Ad</p>
+                                        <h3 class="urun-kart-ad" id="urun-@u.Id">@(u.Sinif is null ? u.Ad : $"{u.Sinif} sınıfı")</h3>
+                                        @if (UrunlerModel.SinifAciklamasi(u) is string sa) { <p class="urun-kart-aciklama">@sa</p> }
+                                        @if (u.Aciklama is not null) { <p class="urun-kart-aciklama">@u.Aciklama</p> }
+
+                                        <p class="urun-kart-fiyat"><span class="urun-kilo-rakam">@Bicim.Fiyat(u.PerakendeTlKg)</span> <span class="urun-kilo-birim">₺/kg</span></p>
+                                        <ul class="urun-kart-paketler" aria-label="Paket fiyatları">
+                                            @foreach (var p in a.Paketler)
+                                            {
+                                                <li><span>@a.PaketAdi(p)</span><span class="paket-fiyat">@Bicim.Tl(u.PaketFiyati(p, false))</span></li>
+                                            }
+                                        </ul>
+                                        <p class="urun-toptan">
+                                            <strong>Toptan koli:</strong>
+                                            @foreach (var kl in a.Koliler)
+                                            {
+                                                <span class="text-nowrap">@Bicim.Kg(kl) @Bicim.Tl(u.PaketFiyati(kl, true))</span>
+                                            }
+                                            <span class="d-block">@Bicim.Fiyat(u.ToptanTlKg) ₺/kg, onaylı firmalara</span>
+                                        </p>
+
+                                        <div class="urun-kart-alt">
+                                            <p class="urun-kaynak">
+                                                @if (stokta) { <span class="urun-stok">Stokta</span> }
+                                                @if (k.SiradakiParti is { } pt) { <span>@pt.HasatYili hasadı · @pt.No</span> }
+                                            </p>
+                                            @if (stokta)
+                                            {
+                                                <a class="btn btn-primary w-100" asp-page="/Siparislerim/Ver" asp-route-urun="@u.Id" aria-describedby="urun-@u.Id">Sipariş ver</a>
+                                            }
+                                            else
+                                            {
+                                                <span class="btn btn-outline-secondary w-100 disabled" aria-disabled="true">Yeni parti bekleniyor</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </article>
+                            }
+                        </div>
+                    </section>
+                }
+                <p class="small text-muted">@(Model.OrnekMi ? "Fiyatlar ve hesap bilgileri örnektir. " : "")Paket görselleri çizimdir. Paket fiyatı, paket ağırlığı × kilo fiyatıdır. Bu sayfadaki fiyatlar satış fiyatıdır; üreticiden alım fiyatı <a asp-page="/Index" asp-fragment="alim">ana sayfada</a> ilan edilir.</p>
+            </div>
+        </div>
+    }
+
+    <div class="row g-5 mt-1">
+        <section class="col-lg-6" aria-labelledby="nasilBaslik">
+            <h2 class="bolum-baslik" id="nasilBaslik">Nasıl sipariş verilir?</h2>
+            <ol class="adimlar">
+                <li>@(musteri ? "Hesabınızla" : "E-posta adresinizle kayıt olun ya da girin; sonra") ürünleri ve paket adedini seçin.</li>
+                <li>Kargoyla adresinize ya da alım noktasından kendiniz almayı seçin.</li>
+                <li>Tutarı havale/EFT ile gönderin; açıklamaya sipariş numarasını yazın.</li>
+                <li>Ödeme hesaba geçince siparişiniz hazırlanır. Durumu "Siparişlerim" sayfasından izlersiniz.</li>
+            </ol>
+            @if (!musteri)
+            {
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-primary" asp-page="/Kayit">Kayıt olun</a>
+                    <a class="btn btn-outline-secondary" href="/giris?rol=Musteri">Müşteri girişi</a>
+                </div>
+            }
+        </section>
+        <section class="col-lg-6" aria-labelledby="toptanBaslik">
+            <h2 class="bolum-baslik" id="toptanBaslik">Dükkânlar ve şirketler için</h2>
+            <p>
+                Kuruyemişçi, pastane ya da şirketseniz firma olarak kayıt olun. Vergi bilgileriniz kooperatifçe onaylandıktan sonra
+                kolileri (@Paketler(a.Koliler)) toptan fiyattan alırsınız. Perakende paketler herkese aynı fiyattadır.
+            </p>
+            @if (!musteri)
+            {
+                <a class="btn btn-outline-secondary" asp-page="/Kayit" asp-route-tur="Firma">Firma olarak kayıt olun</a>
+            }
+        </section>
+    </div>
+</div>

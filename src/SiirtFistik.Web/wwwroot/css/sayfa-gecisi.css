@@ -1,0 +1,17 @@
+/* Ana sitede sayfalar arası yumuşak geçiş (KK-025).
+   Tarayıcının görünüm geçişi özelliğini kullanır; desteklemeyen tarayıcıda sayfa normal açılır.
+   Üst kısım geçiş boyunca yerinde kalır, yalnızca içerik kısa bir solma ile değişir.
+   Seçili menü başlığının altındaki bordo çizgi eski başlıktan yenisine kayar. */
+@view-transition { navigation: auto; }
+
+.bilgi-seridi { view-transition-name: bilgi-seridi; }
+.site-ust { view-transition-name: site-ust; }
+
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 240ms; animation-timing-function: ease; }
+
+::view-transition-group(menu-cizgi) { animation-duration: 320ms; animation-timing-function: ease-in-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

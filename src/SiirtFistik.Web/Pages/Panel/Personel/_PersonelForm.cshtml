@@ -1,0 +1,21 @@
+@model SiirtFistik.Web.Pages.Panel.Personel.PersonelGirdisi
+@* Alan adları "Girdi." önekiyle gönderilir; sayfa modelinde özellik adı Girdi olmalıdır.
+   Hatalar sayfadaki validation-summary ile gösterilir. *@
+<div class="mb-3">
+    <label class="form-label" for="Girdi_KullaniciAdi">Kullanıcı adı</label>
+    <input class="form-control" id="Girdi_KullaniciAdi" name="Girdi.KullaniciAdi" value="@Model.KullaniciAdi" autocomplete="off" />
+</div>
+<div class="mb-3">
+    <label class="form-label" for="Girdi_AdSoyad">Ad soyad</label>
+    <input class="form-control" id="Girdi_AdSoyad" name="Girdi.AdSoyad" value="@Model.AdSoyad" />
+</div>
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label class="form-label" for="Girdi_Parola">Parola (en az @SiirtFistik.Web.Pages.Panel.Personel.PersonelGirdisi.AsgariParolaUzunlugu karakter)</label>
+        <input class="form-control" id="Girdi_Parola" name="Girdi.Parola" type="password" autocomplete="new-password" />
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label class="form-label" for="Girdi_ParolaTekrar">Parola (tekrar)</label>
+        <input class="form-control" id="Girdi_ParolaTekrar" name="Girdi.ParolaTekrar" type="password" autocomplete="new-password" />
+    </div>
+</div>

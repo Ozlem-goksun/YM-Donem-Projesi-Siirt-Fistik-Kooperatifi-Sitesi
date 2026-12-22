@@ -1,0 +1,154 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Raporlar.IndexModel
+@{
+    ViewData["Title"] = "Raporlar";
+    var r = Model.Rapor;
+}
+<h1 class="h3 mb-3">Raporlar</h1>
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3 no-print">
+    <div>
+        <label for="baslangic" class="form-label">Başlangıç</label>
+        <input type="date" id="baslangic" name="baslangic" value="@Model.Baslangic?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div>
+        <label for="bitis" class="form-label">Bitiş</label>
+        <input type="date" id="bitis" name="bitis" value="@Model.Bitis?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <button type="submit" class="btn btn-primary">Göster</button>
+    <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Yazdır</button>
+</form>
+
+@if (Model.Hata is not null)
+{
+    <div class="alert alert-danger" role="alert">@Model.Hata</div>
+}
+else if (r is not null)
+{
+    <h2 class="h5">Dönem raporu · @Bicim.Tarih(r.Baslangic) – @Bicim.Tarih(r.Bitis)</h2>
+    <p class="small text-muted">Alım tartım tarihine, ödemeler onay tarihine göre. İki uç dahil.</p>
+
+    <partial name="/Pages/Panel/Teslimatlar/_GunOzeti.cshtml" model="r.Alim" />
+
+    @* Alımın zamana yayılışı (KB-R-04, KK-039): 62 güne kadar günlük, daha uzunsa aylık. *@
+    var a = Model.Alim;
+    var gunluk = AlimSerisi.GunlukMu(r.Baslangic, r.Bitis);
+    string Kisa(AlimDilimi d) => gunluk ? d.Baslangic.ToString("dd.MM", Bicim.Tr) : d.Baslangic.ToString("MMM yy", Bicim.Tr);
+    string Uzun(AlimDilimi d) => gunluk ? Bicim.Tarih(d.Baslangic) : $"{Bicim.Tarih(d.Baslangic)} – {Bicim.Tarih(d.Bitis)}";
+    <h3 class="h6 mt-3">@(gunluk ? "Günlük alım" : "Aylık alım") (net kg, iptaller hariç)</h3>
+    @if (a.All(d => d.ToplamKg == 0))
+    {
+        <p class="text-muted">Bu dönemde alım yok.</p>
+    }
+    else
+    {
+        @Grafik.Sutun(gunluk ? "Günlük alım, net kg" : "Aylık alım, net kg",
+            a.Select(Kisa).ToList(), a.Select(Uzun).ToList(),
+            [(Grafik.Ham, a.Select(d => d.HamKg).ToList()), (Grafik.Kuru, a.Select(d => d.KuruKg).ToList())],
+            Bicim.Kg, genislik: 1240, eksen: v => v.ToString("#,##0", Bicim.Tr))
+        <details class="mb-4 no-print">
+            <summary class="small">Tablo olarak göster</summary>
+            <table class="table table-sm align-middle mt-2" style="max-width: 40rem">
+                <thead><tr><th>@(gunluk ? "Gün" : "Dönem")</th><th class="sayi">Ham</th><th class="sayi">Kuru</th><th class="sayi">Toplam</th></tr></thead>
+                <tbody>
+                    @foreach (var d in a)
+                    {
+                        <tr><td>@Uzun(d)</td><td class="sayi">@Bicim.Kg(d.HamKg)</td><td class="sayi">@Bicim.Kg(d.KuruKg)</td><td class="sayi">@Bicim.Kg(d.ToplamKg)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </details>
+    }
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <h3 class="h6">Kalitesi belirlenen ürün (ödemeye esas)</h3>
+            @if (r.KaliteDagilimi.Values.Any(v => v > 0))
+            {
+                @Grafik.Cubuk("Kalite dağılımı, ödemeye esas kg",
+                    r.KaliteDagilimi.Select(p => (Grafik.Kalem(p.Key.Tur, p.Key.Sinif), p.Value)).ToList(), Bicim.Kg)
+            }
+            <table class="table table-sm align-middle">
+                <tbody>
+                    @foreach (var (kalem, kg) in r.KaliteDagilimi)
+                    {
+                        <tr><td>@kalem.Ad</td><td class="sayi">@Bicim.Kg(kg)</td></tr>
+                    }
+                </tbody>
+            </table>
+            @if (r.KaliteBekleyenSayisi > 0)
+            {
+                <p class="small text-muted">Kalitesi henüz girilmemiş @r.KaliteBekleyenSayisi teslimat dağılıma katılmadı.</p>
+            }
+        </div>
+        <div class="col-lg-7">
+            <h3 class="h6">Onaylanan ödemeler</h3>
+            @{ var o = r.Odemeler; }
+            <table class="table table-sm align-middle">
+                <tbody>
+                    <tr><td>Liste / üretici satırı</td><td class="sayi">@o.ListeSayisi / @o.SatirSayisi</td></tr>
+                    <tr><td>Hakediş</td><td class="sayi">@Bicim.Tl(o.Hakedis)</td></tr>
+                    <tr><td>Stopaj</td><td class="sayi">@Bicim.Tl(o.Stopaj)</td></tr>
+                    <tr><td>Borsa tescil</td><td class="sayi">@Bicim.Tl(o.BorsaTescil)</td></tr>
+                    <tr><td>Bağ-Kur</td><td class="sayi">@Bicim.Tl(o.BagKur)</td></tr>
+                    <tr><td>Avans mahsubu</td><td class="sayi">@Bicim.Tl(o.AvansMahsubu)</td></tr>
+                    <tr class="fw-semibold"><td>Bankaya ödenen net</td><td class="sayi">@Bicim.Tl(o.Net)</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h2 class="h5 m-0">Borsa tescil listesi</h2>
+        @if (Model.Tescil.Count > 0)
+        {
+            <a asp-page-handler="BorsaCsv" asp-route-baslangic="@Model.Baslangic?.ToString("yyyy-MM-dd")" asp-route-bitis="@Model.Bitis?.ToString("yyyy-MM-dd")"
+               class="btn btn-outline-secondary btn-sm no-print">CSV indir</a>
+        }
+    </div>
+    <p class="small text-muted">Kalitesi ve fiyatı belli teslimatlar. Ödeme listesine alınmış teslimatta dondurulmuş fiyat kullanılır.</p>
+    @if (Model.Tescil.Count == 0)
+    {
+        <p class="text-muted">Bu aralıkta tescile girecek alım yok.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr><th>Tarih</th><th>Fiş no</th><th>T.C. kimlik no</th><th>Üretici</th><th>Ürün</th>
+                    <th class="sayi">Kg</th><th class="sayi">Birim fiyat</th><th class="sayi">Tutar</th><th class="sayi">Tescil ücreti</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Tescil)
+                {
+                    <tr>
+                        <td>@Bicim.Tarih(s.TartimZamani)</td>
+                        <td>@s.FisNo</td>
+                        <td>@s.TcKimlikNo</td>
+                        <td>@s.AdSoyad</td>
+                        <td>@Bicim.Kalem(s.Tur, s.Sinif)</td>
+                        <td class="sayi">@Bicim.Kg(s.Kg)</td>
+                        <td class="sayi">@Bicim.Fiyat(s.BirimFiyat) ₺</td>
+                        <td class="sayi">@Bicim.Tl(s.Tutar)</td>
+                        <td class="sayi">@Bicim.Tl(s.TescilUcreti)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-semibold">
+                    <td colspan="5">Toplam · @Model.Tescil.Count alım</td>
+                    <td class="sayi">@Bicim.Kg(Model.Tescil.Sum(s => s.Kg))</td>
+                    <td></td>
+                    <td class="sayi">@Bicim.Tl(Model.Tescil.Sum(s => s.Tutar))</td>
+                    <td class="sayi">@Bicim.Tl(Model.Tescil.Sum(s => s.TescilUcreti))</td>
+                </tr>
+            </tfoot>
+        </table>
+        </div>
+    }
+}
+
+@section Scripts {
+    <script src="~/js/grafik.js" asp-append-version="true"></script>
+}

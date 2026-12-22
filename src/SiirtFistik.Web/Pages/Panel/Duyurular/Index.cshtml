@@ -1,0 +1,77 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Duyurular.IndexModel
+@{
+    ViewData["Title"] = Model.Arsiv ? "Duyuru arşivi" : "Duyurular";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 m-0">@ViewData["Title"]</h1>
+    @if (!Model.Arsiv)
+    {
+        <a asp-page="Kaydet" class="btn btn-primary">+ Yeni duyuru</a>
+    }
+</div>
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(Model.Arsiv ? "" : "active")" asp-page="Index">Duyurular</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Arsiv ? "active" : "")" asp-page="Index" asp-route-arsiv="true">Arşiv (@Model.ArsivdekiSayi)</a></li>
+</ul>
+@if (Model.Arsiv)
+{
+    <p class="text-muted small">Arşivdeki duyurular sitede görünmez. Arşivden çıkarılan duyuru "yayında değil" olarak listeye döner.</p>
+}
+else
+{
+    <p class="text-muted small">Yayındaki duyurular ana sitede herkese görünür; en yeni @Duyuru.AnaSayfadakiSayi tanesi ana sayfada da gösterilir.</p>
+}
+
+@if (Model.Liste.Count == 0)
+{
+    <p class="text-muted">@(Model.Arsiv ? "Arşivde duyuru yok." : "Henüz duyuru yok.")</p>
+}
+else
+{
+    <table class="table table-sm align-middle">
+        <thead><tr><th>Başlık</th><th>Yayın tarihi</th><th>Yazan</th><th>Durum</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var d in Model.Liste)
+            {
+                <tr class="@(d.YayindaMi ? "" : "text-muted")">
+                    <td><a asp-page="Kaydet" asp-route-id="@d.Id">@d.Baslik</a></td>
+                    <td>@Bicim.Zaman(d.YayinZamani)</td>
+                    <td>@d.Yazan</td>
+                    <td>
+                        @if (d.ArsivdeMi)
+                        {
+                            <span class="etiket">Arşivde</span>
+                        }
+                        else if (d.YayindaMi)
+                        {
+                            <span class="badge text-bg-success">Yayında</span>
+                        }
+                        else
+                        {
+                            <span class="etiket">Yayında değil</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        @if (!d.ArsivdeMi)
+                        {
+                            <form method="post" asp-page-handler="Yayin" asp-route-id="@d.Id" class="d-inline">
+                                <input type="hidden" name="yayinda" value="@(d.YayindaMi ? "false" : "true")" />
+                                <button class="btn btn-sm btn-outline-secondary">@(d.YayindaMi ? "Yayından kaldır" : "Yayımla")</button>
+                            </form>
+                        }
+                        <form method="post" asp-page-handler="Arsiv" asp-route-id="@d.Id" class="d-inline">
+                            <input type="hidden" name="arsivle" value="@(d.ArsivdeMi ? "false" : "true")" />
+                            <button class="btn btn-sm btn-outline-secondary">@(d.ArsivdeMi ? "Arşivden çıkar" : "Arşivle")</button>
+                        </form>
+                        <a class="btn btn-sm btn-outline-secondary" asp-page="Sil" asp-route-id="@d.Id">Sil</a>
+                        @if (d.YayindaMi)
+                        {
+                            <a class="btn btn-sm btn-link" href="/Duyurular/@d.Id" target="_blank">Sitede gör ↗</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

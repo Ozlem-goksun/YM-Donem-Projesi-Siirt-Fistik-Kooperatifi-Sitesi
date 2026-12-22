@@ -1,0 +1,37 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Pano";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 m-0">Bugün</h1>
+    <div>
+        <a asp-page="/Panel/Teslimatlar/Yeni" class="btn btn-primary">+ Yeni tartım</a>
+        <a asp-page="/Panel/Ureticiler/Kaydet" class="btn btn-outline-secondary">+ Yeni üretici</a>
+    </div>
+</div>
+
+@if (Model.KaliteBekleyen > 0 || Model.OnayBekleyenListe > 0 || !Model.BugununFiyatiVar)
+{
+    <div class="alert alert-warning">
+        <strong>Bekleyen işler:</strong>
+        @if (Model.KaliteBekleyen > 0) { <a asp-page="/Panel/Kalite/Index" class="ms-2">@Model.KaliteBekleyen teslimat kalite bekliyor</a> }
+        @if (Model.OnayBekleyenListe > 0) { <a asp-page="/Panel/Odemeler/Index" class="ms-2">@Model.OnayBekleyenListe ödeme listesi onay bekliyor</a> }
+        @if (!Model.BugununFiyatiVar) { <a asp-page="/Panel/Fiyatlar/Index" class="ms-2">Bugünün fiyatı girilmedi</a> }
+    </div>
+}
+
+<partial name="/Pages/Panel/Teslimatlar/_GunOzeti.cshtml" model="Model.Ozet" />
+
+<p class="text-muted small">Kayıtlı üretici: @Model.UreticiSayisi (ortak: @Model.OrtakSayisi, ortak olmayan: @(Model.UreticiSayisi - Model.OrtakSayisi))</p>
+
+<h2 class="h5">Son tartımlar</h2>
+@if (Model.SonTartimlar.Count == 0)
+{
+    <p class="text-muted">Bugün henüz tartım yapılmadı.</p>
+}
+else
+{
+    <partial name="/Pages/Panel/Teslimatlar/_TeslimatTablosu.cshtml" model="Model.SonTartimlar" />
+    <a asp-page="/Panel/Teslimatlar/Index">Günün tüm teslimatları →</a>
+}

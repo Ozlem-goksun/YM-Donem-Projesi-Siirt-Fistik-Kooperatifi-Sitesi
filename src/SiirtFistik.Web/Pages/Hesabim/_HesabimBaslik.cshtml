@@ -1,0 +1,41 @@
+@* Hesabım sayfalarının ortak başlığı: kabuk şerit, ad, ortaklık ve alt menü (KK-037). *@
+@model SiirtFistik.Cekirdek.Ureticiler.Uretici
+@{
+    var yol = ViewContext.RouteData.Values["page"] as string ?? "";
+    string? Secili(string s) => string.Equals(yol, s, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+}
+<div class="sayfa-baslik hesabim-baslik">
+    <div class="container">
+        <div class="ust-etiket">Hesabım</div>
+        <h1>@Model.AdSoyad</h1>
+        <div class="hesabim-kimlik">
+            @if (Model.OrtakMi)
+            {
+                <span>Ortak no <strong>@Model.OrtakNo</strong></span>
+                @if (Model.OrtaklikTarihi is { } ot)
+                {
+                    <span>@Bicim.Tarih(ot) tarihinden beri ortak</span>
+                }
+            }
+            else
+            {
+                <span>Ortak olmayan üretici</span>
+                @if (Model.OrtaklikBitisTarihi is { } bt)
+                {
+                    <span>Ortaklığınız @Bicim.Tarih(bt) tarihinde sona erdi</span>
+                }
+            }
+            @if (Model.Koy is not null)
+            {
+                <span>@Model.Koy</span>
+            }
+        </div>
+        <nav class="hesabim-menu" aria-label="Hesabım menüsü">
+            <a asp-page="/Hesabim/Index" aria-current="@Secili("/Hesabim/Index")">Özet ve teslimatlar</a>
+            <a asp-page="/Hesabim/Bilgilerim" aria-current="@Secili("/Hesabim/Bilgilerim")">Bilgilerim ve parola</a>
+            <form method="post" asp-page="/Hesabim/Cikis" class="d-inline">
+                <button type="submit" class="hesabim-cikis">Çıkış</button>
+            </form>
+        </nav>
+    </div>
+</div>

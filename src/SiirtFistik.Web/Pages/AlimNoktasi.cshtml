@@ -1,0 +1,40 @@
+@page
+@{
+    ViewData["Title"] = "Alım noktası ve iletişim";
+}
+<div class="sayfa-baslik"><div class="container"><h1>Alım noktası ve iletişim</h1></div></div>
+
+<div class="container">
+    <partial name="_AlimNoktasiBilgisi" />
+
+    <div class="icerik mt-5">
+        <h2>Ürün nasıl teslim edilir?</h2>
+        <p>Randevu gerekmez. Kantara geliş sıranıza göre tartım yapılır. Ortağımız olmasanız da ürününüzü teslim edebilirsiniz.</p>
+        <ol class="adimlar">
+            <li><strong>Kantara gelin.</strong> İlk kez geliyorsanız kaydınız orada açılır.</li>
+            <li><strong>Tartım.</strong> Ürününüz çuvallarıyla tartılır (brüt). Çuval ağırlığı (dara) düşülerek net miktar bulunur.</li>
+            <li><strong>Kalite.</strong> Alınan numunede nem ölçülür. Kuru fıstıkta çıtlak oranına göre kalite sınıfı (A, B, C) belirlenir.</li>
+            <li><strong>Tartım fişi.</strong> Brüt, dara ve net ağırlığın yazdığı fişiniz verilir. Fişinizi saklayın.</li>
+            <li><strong>Ödeme.</strong> Teslimatınıza tartım gününün ilan edilen fiyatı uygulanır. Yasal kesintiler düşülür, kalan tutar toplu ödeme listesiyle banka hesabınıza gönderilir.</li>
+        </ol>
+
+        <h2>Yanınızda getirmeniz gerekenler</h2>
+        <ul>
+            <li>T.C. kimlik kartınız</li>
+            <li>Ödemenin yapılacağı banka hesabının IBAN numarası</li>
+            <li>Ürününüz, ham ya da kuru, çuvallanmış olarak</li>
+        </ul>
+
+        <h2>Teslimatlarınızı ve ödemelerinizi takip edin</h2>
+        <p>
+            Kantarda ya da kooperatif bürosunda giriş kodu isteyin. Bu kodla <a href="/giris?rol=Uretici">giriş sayfasında</a>
+            kendi parolanızı belirlersiniz. Hesabınızda teslimatlarınızı, tartım fişlerinizi, kesintileri ve ödemelerinizi görebilirsiniz.
+        </p>
+
+        <h2>Tartım fişinde hata varsa</h2>
+        <p>
+            Kayıtlar silinmez. Hatalı bir tartım fişi gerekçesi yazılarak iptal edilir ve doğru tartım yeni bir fişle
+            verilir. İptal edilen fiş ödemelerde dikkate alınmaz.
+        </p>
+    </div>
+</div>

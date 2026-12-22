@@ -1,0 +1,22 @@
+@model GunOzeti
+@* Ham ve kuru ayrı gösterilir; iki ürünün kilosu toplanmaz (KK-029, KB-T-18).
+   Her türde ortak ve ortak dışı miktar ayrıdır (KK-009, KB-T-13). *@
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+        <div class="card ozet-kart"><div class="card-body">
+            <div class="text-muted small">Teslimat</div>
+            <div class="deger">@Model.TeslimatSayisi</div>
+            @if (Model.IptalSayisi > 0) { <div class="small text-muted">+ @Model.IptalSayisi iptal</div> }
+        </div></div>
+    </div>
+    @foreach (var (ad, tur) in new[] { ("Ham (yaş) fıstık · net", Model.Ham), ("Kuru fıstık · net", Model.Kuru) })
+    {
+        <div class="col-sm-6 col-lg-4">
+            <div class="card ozet-kart"><div class="card-body">
+                <div class="text-muted small">@ad</div>
+                <div class="deger">@Bicim.Kg(tur.ToplamNetKg)</div>
+                <div class="small text-muted">Ortaklardan @Bicim.Kg(tur.OrtakNetKg) · ortak olmayanlardan @Bicim.Kg(tur.OrtakDisiNetKg)</div>
+            </div></div>
+        </div>
+    }
+</div>

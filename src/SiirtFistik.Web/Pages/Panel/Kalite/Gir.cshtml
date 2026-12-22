@@ -1,0 +1,61 @@
+@page "{id:int}"
+@model SiirtFistik.Web.Pages.Panel.Kalite.GirModel
+@{
+    var t = Model.Teslimat;
+    var a = Model.Ayarlar;
+    var kuru = t.UrunTuru == UrunTuru.Kuru;
+    ViewData["Title"] = "Kalite · " + t.FisNo;
+}
+<h1 class="h3 mb-3">Kalite girişi · @t.FisNo</h1>
+
+<div class="row g-4">
+    <div class="col-lg-5 order-lg-2">
+        <dl class="row small mb-0">
+            <dt class="col-5">Üretici</dt><dd class="col-7">@t.Uretici?.AdSoyad</dd>
+            <dt class="col-5">Tartım</dt><dd class="col-7">@Bicim.Zaman(t.TartimZamani)</dd>
+            <dt class="col-5">Ürün türü</dt><dd class="col-7 fw-semibold">@Bicim.Tur(t.UrunTuru)</dd>
+            <dt class="col-5">Net</dt><dd class="col-7 fw-semibold">@Bicim.Kg(t.NetKg)</dd>
+        </dl>
+        <hr />
+        @if (kuru)
+        {
+            <p class="small mb-1">Sınıf çıtlak oranından:</p>
+            <table class="table table-sm small mb-2">
+                <tbody>
+                    <tr><td>A</td><td>çıtlak en az @Bicim.Yuzde(a.ACitlakEnAzYuzde)</td></tr>
+                    <tr><td>B</td><td>çıtlak en az @Bicim.Yuzde(a.BCitlakEnAzYuzde)</td></tr>
+                    <tr><td>C</td><td>altı</td></tr>
+                </tbody>
+            </table>
+            <p class="small text-muted">Nem @Bicim.Yuzde(a.StandartNemYuzde) üstündeyse fazlası kadar ağırlık düşülür (ör. %9 nemde %2). Nem @Bicim.Yuzde(a.RedNemYuzde) üstündeyse teslimat reddedilir ve iptal edilir.</p>
+        }
+        else
+        {
+            <p class="small text-muted">Ham fıstık tek fiyattan alınır: sınıf ve nem düşümü yoktur. Nem kayda geçer ve tesiste işleme için kullanılır.</p>
+        }
+    </div>
+
+    <div class="col-lg-6">
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="NemYuzde" class="form-label"></label>
+                    <input asp-for="NemYuzde" class="form-control" inputmode="decimal" autofocus />
+                    <span asp-validation-for="NemYuzde" class="text-danger small"></span>
+                </div>
+                @if (kuru)
+                {
+                    <div class="col-sm-6 mb-3">
+                        <label asp-for="CitlakYuzde" class="form-label"></label>
+                        <input asp-for="CitlakYuzde" class="form-control" inputmode="decimal" />
+                        <span asp-validation-for="CitlakYuzde" class="text-danger small"></span>
+                    </div>
+                }
+            </div>
+            <p class="small text-muted">Eksper olarak <strong>@User.AdSoyad()</strong> (@User.KullaniciAdi()) kaydedilir. Kalite bir kez girilir; yanlış girilirse teslimat iptal edilip yeniden tartılır.</p>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-page="Index" class="btn btn-link">Vazgeç</a>
+        </form>
+    </div>
+</div>

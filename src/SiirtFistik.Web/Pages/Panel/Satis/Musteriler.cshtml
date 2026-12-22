@@ -1,0 +1,93 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Satis.MusterilerModel
+@{
+    ViewData["Title"] = "Müşteriler";
+    var yonetici = User.YoneticiMi();
+}
+<h1 class="h3 mb-1">Satış</h1>
+<p class="text-muted mb-3">Siteden kaydolan müşteriler. Firma olarak kaydolan, yönetici onaylayana kadar perakende fiyatla alır.</p>
+<partial name="_SatisMenu" />
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+    <div>
+        <label for="tur" class="form-label">Müşteri</label>
+        <select id="tur" name="Tur" class="form-select">
+            <option value="" selected="@(Model.Tur is null)">Tümü</option>
+            <option value="bireysel" selected="@(Model.Tur == "bireysel")">Bireysel</option>
+            <option value="bekleyen" selected="@(Model.Tur == "bekleyen")">Firma · onay bekleyen (@Model.BekleyenSayisi)</option>
+            <option value="onayli" selected="@(Model.Tur == "onayli")">Firma · onaylı</option>
+            <option value="reddedilen" selected="@(Model.Tur == "reddedilen")">Firma · reddedilen</option>
+        </select>
+    </div>
+    <div>
+        <label for="ara" class="form-label">Ara</label>
+        <input id="ara" name="Ara" value="@Model.Ara" class="form-control" placeholder="Ad, unvan, e-posta, vergi no" />
+    </div>
+    <button type="submit" class="btn btn-outline-secondary">Listele</button>
+</form>
+
+@if (Model.BekleyenSayisi > 0 && !yonetici)
+{
+    <p class="small text-muted">@Model.BekleyenSayisi firma başvurusu yönetici onayı bekliyor.</p>
+}
+
+@if (Model.Satirlar.Count == 0)
+{
+    <p class="text-muted">Bu seçimde müşteri yok.</p>
+}
+else
+{
+    <table class="table table-sm align-middle">
+        <thead><tr><th>Müşteri</th><th>İletişim</th><th>Tür</th><th>Kayıt</th><th class="sayi">Sipariş</th><th class="sayi">Tutar</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var (m, sayi, toplam) in Model.Satirlar)
+            {
+                <tr>
+                    <td>
+                        <strong>@m.GorunenAd</strong>
+                        @if (m.Tur == MusteriTuru.Firma)
+                        {
+                            <div class="small text-muted">Yetkili: @m.AdSoyad · VKN @m.VergiNo · @m.VergiDairesi</div>
+                        }
+                    </td>
+                    <td class="small">@m.Eposta<br />@m.Telefon</td>
+                    <td>
+                        @if (m.FirmaDurumu == FirmaDurumu.Onaylandi)
+                        {
+                            <span class="badge text-bg-success">@Bicim.FirmaDurumu(m.FirmaDurumu)</span>
+                        }
+                        else
+                        {
+                            <span class="etiket">@Bicim.FirmaDurumu(m.FirmaDurumu)</span>
+                        }
+                        @if (m.FirmaRetGerekcesi is not null)
+                        {
+                            <div class="small text-muted">@m.FirmaRetGerekcesi</div>
+                        }
+                    </td>
+                    <td>@Bicim.Tarih(m.KayitZamani)</td>
+                    <td class="sayi">@sayi</td>
+                    <td class="sayi">@Bicim.Tl(toplam)</td>
+                    <td class="text-end">
+                        @if (yonetici && m.Tur == MusteriTuru.Firma && m.FirmaDurumu != FirmaDurumu.Onaylandi)
+                        {
+                            <form method="post" asp-page-handler="Onayla" asp-route-id="@m.Id" asp-route-Tur="@Model.Tur" asp-route-Ara="@Model.Ara" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-primary">Onayla</button>
+                            </form>
+                        }
+                        @if (yonetici && m.FirmaDurumu == FirmaDurumu.Bekliyor)
+                        {
+                            <details class="d-inline-block text-start ms-1">
+                                <summary class="btn btn-sm btn-outline-secondary">Reddet</summary>
+                                <form method="post" asp-page-handler="Reddet" asp-route-id="@m.Id" asp-route-Tur="@Model.Tur" asp-route-Ara="@Model.Ara" class="mt-2">
+                                    <input name="Gerekce" class="form-control form-control-sm mb-1" maxlength="200" placeholder="Gerekçe" required />
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Reddet</button>
+                                </form>
+                            </details>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

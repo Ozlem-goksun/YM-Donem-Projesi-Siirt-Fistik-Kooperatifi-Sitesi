@@ -1,0 +1,22 @@
+@page "{id:int?}"
+@model SiirtFistik.Web.Pages.Panel.Duyurular.KaydetModel
+@{
+    ViewData["Title"] = Model.YeniMi ? "Yeni duyuru" : "Duyuruyu düzenle";
+}
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form method="post" class="col-lg-8">
+    <div class="mb-3">
+        <label asp-for="Girdi.Baslik" class="form-label"></label>
+        <input asp-for="Girdi.Baslik" class="form-control" maxlength="@Duyuru.BaslikAzamiUzunluk" autofocus />
+        <span asp-validation-for="Girdi.Baslik" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Girdi.Metin" class="form-label"></label>
+        <textarea asp-for="Girdi.Metin" class="form-control" rows="8" maxlength="@Duyuru.MetinAzamiUzunluk"></textarea>
+        <span asp-validation-for="Girdi.Metin" class="text-danger small"></span>
+        <div class="form-text">Düz metin. Paragrafları boş bir satırla ayırın.</div>
+    </div>
+    <button type="submit" class="btn btn-primary">@(Model.YeniMi ? "Yayımla" : "Kaydet")</button>
+    <a asp-page="Index" class="btn btn-link">Vazgeç</a>
+</form>

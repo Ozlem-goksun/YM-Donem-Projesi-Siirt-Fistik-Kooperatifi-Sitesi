@@ -1,0 +1,71 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Personel.IndexModel
+@{
+    ViewData["Title"] = "Personel";
+    var benimId = User.PersonelId();
+}
+<h1 class="h3">Personel</h1>
+<p class="text-muted small">Bu sayfa yalnızca yöneticiye açıktır. Personel tartım, teslimat, üretici ve duyuru işlerini yapar; personel ekleyemez (KK-033). Hesaplar silinmez, pasifleştirilir.</p>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Kullanıcı adı</th><th>Ad soyad</th><th>Rol</th><th>Durum</th><th>Kayıt</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Liste)
+                {
+                    <tr class="@(p.EtkinMi ? "" : "text-muted")">
+                        <td>@p.KullaniciAdi</td>
+                        <td>@p.AdSoyad</td>
+                        <td><span class="etiket">@Bicim.Rol(p.Rol)</span></td>
+                        <td>
+                            @if (p.EtkinMi)
+                            {
+                                <span class="badge text-bg-success">Etkin</span>
+                            }
+                            else
+                            {
+                                <span class="etiket">Pasif</span>
+                            }
+                        </td>
+                        <td>@Bicim.Tarih(p.KayitZamani)</td>
+                        <td class="text-end">
+                            @if (p.Id == benimId)
+                            {
+                                <span class="small text-muted">Siz</span>
+                            }
+                            else
+                            {
+                                <form method="post" asp-page-handler="Durum" asp-route-id="@p.Id" class="d-inline">
+                                    <input type="hidden" name="etkin" value="@(p.EtkinMi ? "false" : "true")" />
+                                    <button class="btn btn-sm btn-outline-secondary">@(p.EtkinMi ? "Pasifleştir" : "Etkinleştir")</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="col-lg-5">
+        <h2 class="h5">Yeni hesap</h2>
+        <form method="post">
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <partial name="_PersonelForm" model="Model.Girdi" />
+            <fieldset class="mb-3">
+                <legend class="form-label fs-6">Rol</legend>
+                @foreach (var r in new[] { PersonelRolu.Personel, PersonelRolu.Yonetici })
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="Girdi.Rol" id="rol_@r" value="@r" checked="@(Model.Girdi.Rol == r)" />
+                        <label class="form-check-label" for="rol_@r">
+                            @Bicim.Rol(r)
+                            <span class="text-muted small">· @(r == PersonelRolu.Yonetici ? "her işlem ve personel yönetimi" : "tartım, teslimat, üretici, duyuru")</span>
+                        </label>
+                    </div>
+                }
+            </fieldset>
+            <button type="submit" class="btn btn-primary">Ekle</button>
+        </form>
+    </div>
+</div>

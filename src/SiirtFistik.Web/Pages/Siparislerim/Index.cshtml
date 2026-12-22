@@ -1,0 +1,42 @@
+@page
+@model SiirtFistik.Web.Pages.Siparislerim.IndexModel
+@{
+    ViewData["Title"] = "Siparişlerim";
+}
+<partial name="_MusteriBaslik" model="Model.Musteri" />
+
+<div class="container pb-5">
+    @if (TempData["Bilgi"] is string bilgi)
+    {
+        <div class="alert alert-success">@bilgi</div>
+    }
+
+    <h2 class="hesabim-bolum">Siparişlerim</h2>
+    @if (Model.Siparisler.Count == 0)
+    {
+        <p>Henüz siparişiniz yok.</p>
+        <a asp-page="/Siparislerim/Ver" class="btn btn-primary">Sipariş ver</a>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Sipariş</th><th>Tarih</th><th>Ürünler</th><th>Teslim</th><th class="sayi">Tutar</th><th>Durum</th></tr></thead>
+                <tbody>
+                    @foreach (var s in Model.Siparisler)
+                    {
+                        <tr>
+                            <td><a asp-page="/Siparislerim/Detay" asp-route-id="@s.Id">@s.No</a></td>
+                            <td>@Bicim.Tarih(s.Zaman)</td>
+                            <td class="small">@string.Join(", ", s.Satirlar.Select(x => $"{x.UrunAdi} · {x.Adet} × {x.PaketAdi}"))</td>
+                            <td>@Bicim.TeslimSekli(s.TeslimSekli)</td>
+                            <td class="sayi">@Bicim.Tl(s.ToplamTl)</td>
+                            <td><partial name="_SiparisDurumu" model="s.Durum" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <a asp-page="/Siparislerim/Ver" class="btn btn-primary">Yeni sipariş</a>
+    }
+</div>

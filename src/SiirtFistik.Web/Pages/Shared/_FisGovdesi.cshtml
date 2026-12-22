@@ -1,0 +1,91 @@
+@* Tartım fişi. Panelde (Teslimatlar/Fis) ve üreticinin Hesabım sayfasında (Hesabim/Fis) aynıdır (KB-UG-07). *@
+@model SiirtFistik.Web.Veri.FisGorunumu
+@{
+    var t = Model.Teslimat;
+    var u = t.Uretici!;
+    var iptal = t.Durum == TeslimatDurumu.Iptal;
+}
+<div class="fis mb-4">
+    <div class="text-center mb-3">
+        <img class="fis-logo" src="~/img/logo-256.webp" asp-append-version="true" width="72" height="72" alt="" />
+        <div class="fw-bold">SİİRT FISTIĞI KOOPERATİFİ</div>
+        <div>TARTIM FİŞİ</div>
+        @if (iptal)
+        {
+            <div class="text-danger fw-bold fs-4 mt-2">İPTAL EDİLDİ</div>
+        }
+    </div>
+    <dl class="row mb-0">
+        <dt class="col-5">Fiş no</dt><dd class="col-7">@t.FisNo</dd>
+        <dt class="col-5">Tartım zamanı</dt><dd class="col-7">@Bicim.Zaman(t.TartimZamani)</dd>
+        <dt class="col-5">Sıra no</dt><dd class="col-7">@(t.SiraNo?.ToString() ?? "—")</dd>
+        <dt class="col-5">Üretici</dt><dd class="col-7">@u.AdSoyad</dd>
+        <dt class="col-5">T.C. kimlik no</dt><dd class="col-7">@u.TcKimlikNo</dd>
+        <dt class="col-5">Ortaklık</dt><dd class="col-7">@(t.UreticiOrtakMiydi ? "Ortak" : "Ortak değil")</dd>
+        <dt class="col-5">Ürün türü</dt><dd class="col-7 fw-semibold">@Bicim.Tur(t.UrunTuru)</dd>
+        <dt class="col-5">Brüt</dt><dd class="col-7">@Bicim.Kg(t.BrutKg)</dd>
+        <dt class="col-5">Dara</dt><dd class="col-7">@Bicim.Kg(t.DaraKg)</dd>
+        <dt class="col-5">NET</dt><dd class="col-7 fs-5">@Bicim.Kg(t.NetKg)</dd>
+        @if (t.NemYuzde is not null)
+        {
+            <dt class="col-5">Nem</dt><dd class="col-7">@Bicim.Yuzde(t.NemYuzde.Value)</dd>
+            @if (t.CitlakYuzde is not null)
+            {
+                <dt class="col-5">Çıtlak oranı</dt><dd class="col-7">@Bicim.Yuzde(t.CitlakYuzde.Value)</dd>
+            }
+            @if (t.Sinif is not null)
+            {
+                <dt class="col-5">Kalite sınıfı</dt><dd class="col-7 fs-5">@t.Sinif</dd>
+            }
+            @if (t.OdemeyeEsasKg is not null)
+            {
+                @if (t.NemDusumuKg > 0)
+                {
+                    <dt class="col-5">Nem düşümü</dt><dd class="col-7">− @Bicim.Kg(t.NemDusumuKg.Value)</dd>
+                }
+                <dt class="col-5">Ödemeye esas</dt><dd class="col-7 fs-5">@Bicim.Kg(t.OdemeyeEsasKg.Value)</dd>
+            }
+            <dt class="col-5">Eksper</dt><dd class="col-7">@t.Eksper · @Bicim.Zaman(t.KaliteZamani!.Value)</dd>
+        }
+        @if (t.Not is not null)
+        {
+            <dt class="col-5">Not</dt><dd class="col-7">@t.Not</dd>
+        }
+        <dt class="col-5">Kaydeden</dt><dd class="col-7">@t.KaydedenPersonel</dd>
+        @if (iptal)
+        {
+            <dt class="col-5">İptal</dt>
+            <dd class="col-7">@Bicim.Zaman(t.IptalZamani!.Value) · @t.IptalEdenPersonel<br />@t.IptalGerekcesi</dd>
+        }
+    </dl>
+    @if (Model.Kesintiler is { } k)
+    {
+        <hr class="my-3" />
+        <dl class="row mb-0">
+            <dt class="col-5">Birim fiyat</dt><dd class="col-7">@Bicim.Fiyat(Model.BirimFiyat!.Value) ₺/kg</dd>
+            <dt class="col-5">Hakediş</dt><dd class="col-7">@Bicim.Tl(k.Hakedis)</dd>
+            <dt class="col-5">Stopaj</dt><dd class="col-7">− @Bicim.Tl(k.Stopaj)</dd>
+            <dt class="col-5">Borsa tescil</dt><dd class="col-7">− @Bicim.Tl(k.BorsaTescil)</dd>
+            <dt class="col-5">Bağ-Kur</dt><dd class="col-7">− @Bicim.Tl(k.BagKur)</dd>
+            <dt class="col-5">Net değer</dt><dd class="col-7 fs-5">@Bicim.Tl(k.NetDeger)</dd>
+        </dl>
+        <p class="small text-muted mt-3 mb-0">
+            @if (t.OdemeListesi is { } l)
+            {
+                @(Model.PanelMi ? $"Ödeme listesi {l.No} · {Bicim.ListeDurumu(l.Durum)}." : $"Ödeme listesi {l.No} · {Bicim.UreticiOdemeDurumu(l.Durum)}.")
+            }
+            else
+            {
+                @:Tartım gününün fiyatıyla hesaplandı. Varsa avans, ödeme listesinde düşülür.
+            }
+        </p>
+    }
+    else if (t.Durum == TeslimatDurumu.Tartildi)
+    {
+        <p class="small text-muted mt-3 mb-0">Bu fiş ürünün teslim alındığını gösterir. Kalite belirlenince hakediş hesaplanır.</p>
+    }
+    else if (t.OdemeyeEsasKg is not null && t.Durum != TeslimatDurumu.Iptal)
+    {
+        <p class="small text-muted mt-3 mb-0">Tartım gününün fiyatı henüz girilmedi; hakediş fiyat girilince hesaplanır.</p>
+    }
+</div>

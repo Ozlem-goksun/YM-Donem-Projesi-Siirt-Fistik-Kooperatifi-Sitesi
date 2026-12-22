@@ -1,0 +1,14 @@
+@* Sipariş durumu: teslim edilen yeşil rozet (olumlu), iptal hata rengi metin, diğerleri nötr etiket. Panelde ve müşteri sayfasında aynı. *@
+@model SiirtFistik.Cekirdek.Satis.SiparisDurumu
+@switch (Model)
+{
+    case SiparisDurumu.TeslimEdildi:
+        <span class="badge text-bg-success">@Bicim.SiparisDurumu(Model)</span>
+        break;
+    case SiparisDurumu.Iptal:
+        <span class="text-danger">@Bicim.SiparisDurumu(Model)</span>
+        break;
+    default:
+        <span class="etiket">@Bicim.SiparisDurumu(Model)</span>
+        break;
+}

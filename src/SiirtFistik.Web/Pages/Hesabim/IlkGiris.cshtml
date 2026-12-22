@@ -1,0 +1,40 @@
+@page
+@model SiirtFistik.Web.Pages.Hesabim.IlkGirisModel
+@{
+    Layout = "_PanelLayout"; // Giriş sayfasıyla aynı görünüm (oturumsuz yarı).
+    ViewData["Title"] = "İlk giriş";
+    ViewData["YanBaslik"] = "Üretici girişi";
+}
+<div class="giris-kutu">
+    <h1 class="giris-baslik">Parolanızı belirleyin</h1>
+    <p class="giris-aciklama">
+        Kooperatiften aldığınız <strong>giriş kodu</strong> ile parolanızı belirleyin. Kod
+        @UreticiGirisKurallari.KodGecerlilikGunu gün geçerlidir ve bir kez kullanılır.
+    </p>
+    <form method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <div class="mb-3">
+            <label asp-for="Girdi.TcKimlikNo" class="form-label"></label>
+            <input asp-for="Girdi.TcKimlikNo" class="form-control" inputmode="numeric" maxlength="11" autocomplete="username" autofocus />
+            <span asp-validation-for="Girdi.TcKimlikNo" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Girdi.GirisKodu" class="form-label"></label>
+            <input asp-for="Girdi.GirisKodu" class="form-control font-monospace text-uppercase" maxlength="12" autocomplete="one-time-code" placeholder="ABCD-EFGH" />
+            <span asp-validation-for="Girdi.GirisKodu" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Girdi.Yeni" class="form-label"></label>
+            <input asp-for="Girdi.Yeni" class="form-control" autocomplete="new-password" aria-describedby="parolaYardim" />
+            <div id="parolaYardim" class="form-text">En az @UreticiGirisKurallari.AsgariParolaUzunlugu karakter. Kimseyle paylaşmayın; kooperatif personeli de parolanızı sormaz.</div>
+            <span asp-validation-for="Girdi.Yeni" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Girdi.YeniTekrar" class="form-label"></label>
+            <input asp-for="Girdi.YeniTekrar" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Girdi.YeniTekrar" class="text-danger small"></span>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Parolamı belirle ve giriş yap</button>
+    </form>
+    <p class="giris-donus"><a href="/giris?rol=Uretici">Giriş sayfasına dönün</a></p>
+</div>

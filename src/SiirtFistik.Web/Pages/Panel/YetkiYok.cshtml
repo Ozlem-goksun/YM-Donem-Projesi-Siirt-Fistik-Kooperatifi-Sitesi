@@ -1,0 +1,27 @@
+@page
+@{
+    ViewData["Title"] = "Yetkiniz yok";
+    // Üretici panele girmeye çalışırsa giriş görünümünde Hesabım'a yönlendirilir (KB-UG-06).
+    var uretici = User.UreticiMi();
+}
+@if (uretici)
+{
+    <div class="giris-kutu">
+        <h1 class="giris-baslik">Bu sayfa personele açıktır</h1>
+        <p class="giris-aciklama">Üretici hesabıyla giriş yaptınız. Teslimatlarınızı ve ödemelerinizi Hesabım sayfasında görebilirsiniz.</p>
+        <a href="/hesabim" class="btn btn-primary">Hesabım</a>
+    </div>
+}
+else if (User.PersonelMi())
+{
+    <h1 class="h3">Bu sayfaya yetkiniz yok</h1>
+    <p>Bu sayfa ya da işlem yalnızca yöneticiye veya yalnızca üreticiye açıktır. Gerekirse yöneticinize başvurun.</p>
+    <p><a asp-page="/Panel/Index">Panelin ana sayfasına dönün</a></p>
+}
+else
+{
+    <div class="giris-kutu">
+        <h1 class="giris-baslik">Bu sayfaya yetkiniz yok</h1>
+        <p class="giris-aciklama"><a href="/giris">Giriş yapın</a> ya da <a href="/">ana sayfaya dönün</a>.</p>
+    </div>
+}

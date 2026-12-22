@@ -1,0 +1,13 @@
+@model OdemeListesiDurumu
+@switch (Model)
+{
+    case OdemeListesiDurumu.Onaylandi:
+        <span class="badge text-bg-success">Onaylandı</span>
+        break;
+    case OdemeListesiDurumu.GeriCevrildi:
+        <span class="etiket">Geri çevrildi</span>
+        break;
+    default:
+        <span class="etiket">Onay bekliyor</span>
+        break;
+}

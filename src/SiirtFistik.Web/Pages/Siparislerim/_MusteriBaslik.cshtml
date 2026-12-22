@@ -1,0 +1,32 @@
+@* Müşteri sayfalarının ortak başlığı: kabuk şerit, ad, müşteri türü ve alt menü (KK-040). Hesabım başlığıyla aynı yapı. *@
+@model SiirtFistik.Cekirdek.Satis.Musteri
+@{
+    var yol = ViewContext.RouteData.Values["page"] as string ?? "";
+    string? Secili(params string[] s) => s.Any(x => string.Equals(yol, x, StringComparison.OrdinalIgnoreCase)) ? "page" : null;
+}
+<div class="sayfa-baslik hesabim-baslik">
+    <div class="container">
+        <div class="ust-etiket">Müşteri hesabı</div>
+        <h1>@Model.GorunenAd</h1>
+        <div class="hesabim-kimlik">
+            @if (Model.Tur == MusteriTuru.Firma)
+            {
+                <span>Yetkili: @Model.AdSoyad</span>
+                <span>@Bicim.FirmaDurumu(Model.FirmaDurumu)@(Model.FirmaDurumu == FirmaDurumu.Onaylandi ? " · toptan fiyattan alabilirsiniz" : "")</span>
+            }
+            else
+            {
+                <span>Bireysel müşteri</span>
+            }
+            <span>@Model.Eposta</span>
+        </div>
+        <nav class="hesabim-menu" aria-label="Müşteri menüsü">
+            <a asp-page="/Siparislerim/Index" aria-current="@Secili("/Siparislerim/Index", "/Siparislerim/Detay")">Siparişlerim</a>
+            <a asp-page="/Siparislerim/Ver" aria-current="@Secili("/Siparislerim/Ver")">Sipariş ver</a>
+            <a asp-page="/Siparislerim/Bilgilerim" aria-current="@Secili("/Siparislerim/Bilgilerim")">Bilgilerim ve parola</a>
+            <form method="post" asp-page="/Siparislerim/Cikis" class="d-inline">
+                <button type="submit" class="hesabim-cikis">Çıkış</button>
+            </form>
+        </nav>
+    </div>
+</div>

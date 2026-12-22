@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siirt Fıstığı Alım ve Üretici Ödeme Sistemi · BMH-405 proje sunumu</title>
+<link rel="icon" href="img/logo.webp">
+<link rel="stylesheet" href="sunum.css">
+</head>
+<body>
+<div class="ilerleme" aria-hidden="true"></div>
+<header class="ust">
+  <img src="img/logo.webp" alt="" width="36" height="36">
+  <span class="ad">BMH-405 · Dönem projesi sunumu</span>
+  <span class="bolum-adi" aria-live="polite"></span>
+  <span class="sayac"></span>
+</header>
+<nav class="icindekiler" aria-label="İçindekiler"><ol></ol></nav>
+<aside class="site-onizleme" aria-label="Canlı site">
+  <div class="so-ust">
+    <span class="so-baslik">Canlı site</span>
+    <code class="so-adres"></code>
+    <button type="button" class="so-dugme" data-so="ac" title="Bu sayfayı yeni sekmede aç">Aç</button>
+    <button type="button" class="so-dugme" data-so="gizle" aria-pressed="false" title="Siteyi gizle ya da göster">Gizle</button>
+  </div>
+  <iframe class="so-cerceve" title="Siirt Fıstığı Kooperatifi sitesi" src="about:blank"></iframe>
+  <div class="so-uyari" hidden>
+    <p><b>Sunum dosya olarak açıldı.</b> Site çalışınca bu sayfa kendiliğinden <code>http://localhost:5278/sunum/</code> adresine geçer ve canlı site burada görünür.</p>
+    <p>Siteyi başlatmak için proje klasöründeki <code>sunum.bat</code> dosyasını çalıştırın. Sunumu doğrudan doğru adreste açar.</p>
+    <p class="so-durum" aria-live="polite">Site yoklanıyor…</p>
+    <p class="kucuk">Site zaten açıksa ve bu yazı kalıyorsa siteyi kapatıp yeniden başlatın: eski sürüm <code>/sunum</code> adresini bilmiyor.</p>
+  </div>
+</aside>
+
+<main>
+
+<!-- 1 · KAPAK -->
+<section class="bolum kapak" id="kapak" data-site="/" data-hafta="Giriş" data-baslik="Kapak">
+  <div class="ic">
+    <div class="logo-satir">
+      <img src="img/logo.webp" alt="Siirt Fıstığı Kooperatifi logosu" width="72" height="72">
+      <span class="ust-etiket" style="margin:0">BMH-405 Yazılım Mühendisliği · Dönem projesi</span>
+    </div>
+    <h1>Siirt Fıstığı Alım ve Üretici Ödeme Sistemi <span class="baslik-ikincil">Kurulacak bir kooperatif için</span></h1>
+    <p class="alt"><strong class="senaryo">Siirt'teki fıstık üreticileri bir kooperatif kurmaya karar vermiş ve bize gelmişler: “Üreticiden fıstığı tartıp alacağız, kalitesine göre fiyatlayıp parasını ödeyeceğiz. Defterle yürümüyor; bize bir sistem lazım.”</strong> Bu sunumda o sistemi nasıl kurduğumu, yolda neyi bilmediğimi ve doğru çalıştığını nasıl gösterdiğimi anlatıyorum. Sağdaki pencerede sistemin kendisi var.</p>
+    <blockquote class="alinti">Kod yazmak ucuzladı; ne istediğini bilmek ve olduğunu kanıtlamak pahalılaştı.<cite>Hafta 1 · haftanın tek cümlesi</cite></blockquote>
+    <div class="bilgi">
+      <div><b>Teknoloji</b>C# · ASP.NET Core Razor Pages · SQLite · xUnit</div>
+      <div><b>Belgeler</b>belgeler/ klasörü: karar kayıtları, belirsizlik kaydı, kabul kriterleri</div>
+      <div><b>Çalışma</b>Tek kişi, Claude yardımcı (KK-001, KK-002)</div>
+      <div><b>Senaryo</b>Dersin problem tanımına dayanır; kooperatif, kişiler ve değerler örnektir. Müşterinin cevapları, proje sahibi olarak benim kararlarımdır.</div>
+    </div>
+    <p class="ipucu">Gezinme: <kbd>→</kbd> <kbd>←</kbd> ya da <kbd>Boşluk</kbd> ile bölümler arasında geçilir; <kbd>F</kbd> tam ekran. Sağdaki pencere gerçek sitedir: bölüm değişince o bölümün örneği olan sayfaya geçer. Panel sayfaları için pencerede bir kez personel girişi yapılır.</p>
+  </div>
+</section>
+
+<!-- 2 · PROBLEM -->
+<section class="bolum" id="problem" data-site="/" data-hafta="Giriş" data-baslik="Problem ve kapsam">
+  <div class="ic">
+    <div class="ust-etiket">Müşterinin talebi <span class="hafta">· dersin problem tanımı (Hafta 3)</span></div>
+    <h2>İlk görüşmede elimizde bir cümle ve sekiz iş vardı</h2>
+    <p class="giris"><strong class="senaryo">“Bir alım firması ya da kooperatif olarak üreticilerden fıstık teslim alıp ödemesini yapacağız.”</strong> Müşterinin saydığı sekiz işin her biri Çekirdek kütüphanesinde ayrı bir modül oldu.</p>
+    <div class="konular">
+      <div><b>Üretici kaydı</b><span class="kod">Ureticiler/</span></div>
+      <div><b>Kantar tartımı</b><span class="kod">Teslimatlar/</span></div>
+      <div><b>Kalite sınıflandırması</b><span class="kod">Kalite/</span></div>
+      <div><b>Günlük fiyat</b><span class="kod">Fiyatlar/</span></div>
+      <div><b>Avans ve kesintiler</b><span class="kod">Odemeler/Avans, KesintiHesabi</span></div>
+      <div><b>Ödeme</b><span class="kod">Odemeler/OdemeListesi</span></div>
+      <div><b>Depo stoku</b><span class="kod">Stok/Depo</span></div>
+      <div><b>Raporlama</b><span class="kod">Raporlar/</span></div>
+    </div>
+    <div class="izgara uc" style="margin-top:1.6rem">
+      <div class="kutu vurgu"><h3>İlk soru: firma mı, kooperatif mi?</h3><p>Cümle iki türlü okunabiliyordu (B-001). <strong class="senaryo">Müşteri kooperatif olacağını söyledi;</strong> ortaklık, avans ve ortak olmayan üreticiden alım bu cevapla geldi. <span class="ref">KK-006</span></p></div>
+      <div class="kutu"><h3>Müşterinin bilmediği yerde</h3><p>Müşterinin cevap veremediği konularda gerçek tarım satış kooperatiflerinin uygulamasını, yani 4572 sayılı Kanun'u örnek aldık. <span class="ref">KK-008</span></p></div>
+      <div class="kutu"><h3>Kapsam: önce dar, sonra genişledi</h3><p>Başta tüketiciye satış istenmiyordu (KK-007). <strong class="senaryo">Alım sistemi çalışınca müşteri geri geldi ve satış istedi:</strong> müşteri kaydı, satış partileri, paketli sipariş, havale ile ödeme. Sepet, kart ile ödeme, fason işleme ve kabuk satışı hâlâ kapsam dışı. <span class="ref">KK-040</span> <span class="ref">KK-041</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- H1-a · ISINMA: İŞ BİTTİ Mİ? -->
+<section class="bolum serit" id="isinma" data-site="/Panel/Stok/Partiler" data-hafta="Hafta 1 · Öz ve Araz" data-baslik="“Çalışıyor” yetmedi">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 1 <span class="hafta">· “çalışıyor” yeter mi, testler geçiyorsa sistem doğru mu?</span></div>
+    <h2>Bütün testler yeşildi; site aynı fıstığı iki kez satabiliyordu</h2>
+    <p class="giris">Satış partisi ilk yazıldığında açılıyor, parti oluşturuyor ve hiç hata vermiyordu. <strong class="senaryo">Müşteriye göstermeden önce “bitti mi?” diye sorsaydınız doğru cevap “henüz bilmiyoruz” olurdu.</strong></p>
+    <div class="izgara uc">
+      <div class="kutu vurgu">
+        <h3>Ne oldu?</h3>
+        <p>Parti, personelin seçtiği stok girişlerinden oluşur. Kod, seçilen girişin hâlâ depoda olup olmadığına bakmıyordu. Depodan elle satılmış fıstığın girişi de partiye alınabiliyordu; sitede satılabilir miktar olduğundan büyük görünüyordu.</p>
+      </div>
+      <div class="kutu vurgu">
+        <h3>Testler neden yakalamadı?</h3>
+        <p>Kod ve testler aynı kaynaktan, aynı eksik varsayımla yazılmıştı: “Seçilen giriş zaten depodadır.” Testler kodu doğruladı, kuralı değil.</p>
+      </div>
+      <div class="kutu olumlu">
+        <h3>Nasıl bulundu, ne değişti?</h3>
+        <p>Testlerle değil, teslimden önce çalışan sitede elle denerken (duman testi) bulduk. Önce kuralı yazdık, sonra testi, sonra kodu: parti, kullanılabilir stoğu aşamaz. <span class="ref">KB-PT-02</span> <span class="ref">KB_PT_02_parti_kullanilabilir_stoktan_buyuk_olamaz</span></p>
+      </div>
+    </div>
+    <div class="not-kutusu"><b>Brooks'un makalesinde karşılığı var:</b> “Yapının karmaşıklığından, güvenlik açığı oluşturan <i>görselleştirilmemiş durumlar</i> doğar.” Parti &gt; depo durumu kimsenin aklına gelmemiş, hiçbir çizimde görünmeyen bir durumdu. <span class="ref">No Silver Bullet, s. 3</span></div>
+  </div>
+</section>
+
+<!-- H1-b · ÖZ VE ARAZ -->
+<section class="bolum" id="oz-araz" data-site="/" data-hafta="Hafta 1 · Öz ve Araz" data-baslik="Öz ve araz">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 1 <span class="hafta">· Brooks, “No Silver Bullet” (1986)</span></div>
+    <h2>Zaman nereye gitti: öz mü, araz mı?</h2>
+    <p class="giris">Brooks'a göre öz, “birbirine kenetlenmiş kavramların yapısıdır: veri kümeleri, aralarındaki ilişkiler, algoritmalar, fonksiyon çağrıları”. Araz ise bu yapıyı bir dilde yazmanın ve makineye aktarmanın zahmetidir. Bu projede araz kararları tek satırda verildi; öz kararları 45 karar kaydına yayıldı.</p>
+    <div class="izgara iki">
+      <div class="kutu">
+        <h3>Araz: tek kararda bitti</h3>
+        <ul>
+          <li>Dil ve çatı: C# / ASP.NET Core Razor Pages. Gerekçe tek cümle: “bilgisayarda .NET 10 kurulu” <span class="ref">KK-005</span></li>
+          <li>Veritabanı SQLite, testler xUnit <span class="ref">KK-005</span></li>
+          <li>Belgeler Markdown, kodla aynı klasörde <span class="ref">KK-003</span></li>
+        </ul>
+      </div>
+      <div class="kutu vurgu">
+        <h3>Öz: müşteriyle dönem boyunca konuştuk</h3>
+        <ul>
+          <li>Tartımdan sonra fiyat değişirse hangi fiyat? <span class="ref">B-003 → KK-036</span></li>
+          <li>Kooperatif fıstığı ham mı alır, kuru mu? <span class="ref">B-006 → KK-029</span></li>
+          <li>Ortaklıktan çıkanın numarası ne olur? <span class="ref">B-012 → KK-038</span></li>
+          <li>Satılan fıstığın hangi üreticiden geldiği gösterilmeli mi? <span class="ref">KK-040</span></li>
+          <li>Ham fıstıkta dara kuralı farklı mı? <span class="ref">B-008 · açık</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="izgara iki" style="margin-top:1.2rem">
+      <div class="not-kutusu" style="margin-top:0"><b>Brooks'un hesabı:</b> <code>görev süresi = Σ (sıklık × süre)</code>. Araz, emeğin onda dokuzundan azsa, arazı sıfıra indirmek bile on kat kazanç getirmez (s. 1, 13). Claude bu projede sözdizimini, şablon kodu ve EF Core ayarlarını neredeyse bedavaya getirdi. Kalan süre, yukarıdaki sağ sütundaki sorulara gitti.</div>
+      <div class="not-kutusu" style="margin-top:0"><b>“Sözdizimi hataları önemsizdir”:</b> Brooks onlara “tüy” der, kavramsal hataların yanında (s. 3). Bu dönemde derleme hatası hiçbir zaman birkaç dakikadan uzun sürmedi. Bir önceki bölümdeki parti hatası ise derleyiciden de bütün testlerden de geçti.</div>
+    </div>
+  </div>
+</section>
+
+<!-- H1-c · ALIŞTIRMA: ÖZ MÜ, ARAZ MI? -->
+<section class="bolum" id="alistirma" data-site="/Panel/Stok" data-hafta="Hafta 1 · Öz ve Araz" data-baslik="Zorluklarımız: öz mü, araz mı?">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 1 <span class="hafta">· öz ve araz ayrımını kendi zorluklarımıza uyguladık</span></div>
+    <h2>Öz mü, araz mı? Bu projede karşılaştığımız on zorluk</h2>
+    <p class="giris">Projede bizi uğraştıran zorlukları Brooks'un ayrımına göre sınıfladık. Kartı açınca sınıfı ve gerekçemiz görünüyor; öz olanlarda hangi zorluk olduğu ve kanıtı da yazıyor.</p>
+    <div class="alistirma">
+      <details><summary><b>1</b> Razor sayfasında <code>asp-page-handler</code> adını yanlış yazınca formun hiçbir şey yapmaması</summary><p><span class="etiket">Araz</span> Aracın sözdizimi. Derleyici yakalamaz ama bir kez çalıştırınca görülür; tasarımla ilgisi yok.</p></details>
+      <details><summary><b>2</b> Kalitesi belirlenmiş teslimat iptal edilince stok ya da avans yetmiyorsa ne olacağına karar vermek</summary><p><span class="etiket acik">Öz · Karmaşıklık</span> Teslimat, stok, avans ve satış partisi birbirine bağlı; hangi durumda iptale izin verileceği bir kuraldır, araç seçimi değil. <span class="ref">KB-T-20</span></p></details>
+      <details><summary><b>3</b> Şema değişince <code>siirtfistik.db</code> dosyasının silinmesi gerekmesi</summary><p><span class="etiket">Araz</span> EF Core'un <code>EnsureCreated</code> yolunu seçmenin bedeli. Göç (migration) aracıyla ortadan kalkar; problemin kendisinde yok.</p></details>
+      <details><summary><b>4</b> Ortak olmayan üreticiden yapılan alımın ayrı izlenmesi</summary><p><span class="etiket acik">Öz · Uyum</span> 4572 sayılı Kanun böyle istiyor. Kural yazılımın dışından gelir; yeniden tasarımla basitleştirilemez. <span class="ref">KK-009</span></p></details>
+      <details><summary><b>5</b> Kâğıt defterdeki eski ortak numarasının sisteme girilebilmesi</summary><p><span class="etiket acik">Öz · Uyum</span> Brooks: yazılım çoğu zaman “sahneye en son geldiği için” uymak zorundadır. Defter sistemden önce vardı. <span class="ref">KK-038</span></p></details>
+      <details><summary><b>6</b> <code>dotnet test</code>'in her değişiklikten sonra birkaç saniye sürmesi</summary><p><span class="etiket">Araz</span> Brooks'un zaman paylaşımı örneği: geri dönüş süresi algı eşiğinin altına inince daha fazla kazanç yoktur (s. 6).</p></details>
+      <details><summary><b>7</b> Paket fiyatı ile ödeme tutarında kuruşun iki ayrı yerde farklı yuvarlanması tehlikesi</summary><p><span class="etiket acik">Öz · Karmaşıklık</span> İki modül aynı kavramı (kuruş) farklı yorumlarsa sonuçlar sessizce ayrışır. Yuvarlamayı tek yerde topladık: <code>Para.Yuvarla</code>.</p></details>
+      <details><summary><b>8</b> Alım sitesi bittikten sonra müşterinin tüketiciye satış istemesi</summary><p><span class="etiket acik">Öz · Değişkenlik</span> Brooks: temel işlevi beğenen kullanıcı ona yeni kullanımlar bulur. KK-007 → KK-040 → KK-041 birkaç gün içinde geldi.</p></details>
+      <details><summary><b>9</b> Teslimatın beş durumunu ve geçişlerini kodu açmadan anlatabilmek</summary><p><span class="etiket acik">Öz · Görünmezlik</span> Yazılımın kat planı yok. Bunun için durum makinesi ve geçiş tablosu çizildi (Hafta 6 bölümü).</p></details>
+      <details><summary><b>10</b> EF Core'un <code>private set</code> özellikleri ve gizli listeleri (<code>_satirlar</code>) eşleyebilmesi için ayar yazmak</summary><p><span class="etiket">Araz</span> Aracın gereği. Kavramsal yapı (sipariş satırlarını yalnızca sipariş değiştirir) aynı kalır.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- H1-d · DÖRT ÖZSEL ZORLUK -->
+<section class="bolum serit" id="dort-zorluk" data-site="/Panel/Teslimatlar" data-hafta="Hafta 1 · Öz ve Araz" data-baslik="Dört özsel zorluk">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 1 <span class="hafta">· karmaşıklık, uyum, değişkenlik, görünmezlik (No Silver Bullet, s. 3–5)</span></div>
+    <h2>Dört özsel zorluk bu projede nerede?</h2>
+    <div class="izgara dort">
+      <div class="kutu vurgu">
+        <h3>Karmaşıklık</h3>
+        <p class="kucuk soluk">“Hiçbir iki parça birbirine benzemez; durumlar sayılamaz.”</p>
+        <p class="kucuk">Teslimat iptali tek bir düğme. Ama arkasında altı evet/hayır sorusu var:</p>
+        <ol class="kucuk">
+          <li>Kalitesi belirlendi mi?</li><li>Ödeme listesinde mi?</li><li>Ödendi mi?</li>
+          <li>Stok geri almaya yetiyor mu?</li><li>Üreticinin avansı açıkta kalır mı?</li><li>Girişi bir satış partisinde mi?</li>
+        </ol>
+        <p class="kucuk"><b>2⁶ = 64</b> durum. Hangilerinin geçerli olduğuna geçiş tablosu ve kabul kriteri karar verir. <span class="ref">KB-T-20</span></p>
+      </div>
+      <div class="kutu vurgu">
+        <h3>Uyum</h3>
+        <p class="kucuk soluk">“Keyfi karmaşıklık; farklı insanların farklı zamanlarda koyduğu kurallar.”</p>
+        <ul class="kucuk">
+          <li>4572 sayılı Kanun: ortak dışı alım ayrı izlenir <span class="ref">KK-009</span></li>
+          <li>T.C. kimlik no basamak kuralı <span class="ref">KB-U-01</span>, IBAN mod-97 <span class="ref">KB-U-10</span></li>
+          <li>Stopaj, borsa tescili, Bağ-Kur <span class="ref">KB-A-01</span></li>
+          <li>Banka ve borsa için CSV biçimi <span class="ref">KB-O-09</span> <span class="ref">KB-R-03</span></li>
+          <li>Kâğıttaki eski ortak numaraları <span class="ref">KK-038</span></li>
+        </ul>
+      </div>
+      <div class="kutu vurgu">
+        <h3>Değişkenlik</h3>
+        <p class="kucuk soluk">“Bütün başarılı yazılımlar değişir: kullanıcı temel işlevi beğenir ve yeni kullanımlar bulur.”</p>
+        <ul class="kucuk">
+          <li>Tek personel rolü <span class="ref">KK-013</span> → yönetici ve personel <span class="ref">KK-033</span></li>
+          <li>“Üretici giriş yapmaz” <span class="ref">KK-010</span> → üretici hesabı <span class="ref">KK-037</span></li>
+          <li>Satış yok <span class="ref">KK-007</span> → satış <span class="ref">KK-040</span> → paket ve koli <span class="ref">KK-041</span></li>
+          <li>Yasalarla değişen oranlar koda değil ayar dosyasına yazıldı <span class="ref">B-009</span> <span class="ref">B-010</span></li>
+        </ul>
+      </div>
+      <div class="kutu vurgu">
+        <h3>Görünmezlik</h3>
+        <p class="kucuk soluk">“Yazılımı çizmeye kalkınca tek bir graf değil, üst üste binen birkaç graf bulunur.”</p>
+        <p class="kucuk">Bu sunumda aynı sistemin dört ayrı grafiği var; hiçbiri tek başına “resmi” değil:</p>
+        <ul class="kucuk">
+          <li>Kapsam diyagramı: bağlam (Hafta 5)</li>
+          <li>Durum makinesi: kontrol ve zaman (Hafta 6)</li>
+          <li>Sınıf diyagramı: bağımlılık ve ad alanı (Hafta 7)</li>
+          <li>Veritabanı diyagramı: veri (Hafta 7)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="not-kutusu"><b>Görünmezliğe karşı Brooks'un tek önerisi:</b> “Graflardan biri hiyerarşik olana kadar bağlantıları kesmek” (s. 5). Bu projede bağımlılık grafiği böyle kesildi: Web ve Testler → Çekirdek, tersi yok (Hafta 7, bağlaşım).</div>
+  </div>
+</section>
+
+<!-- H1-e · SESSİZ VARSAYIM -->
+<section class="bolum" id="sessiz-varsayim" data-site="/Panel/Fiyatlar" data-hafta="Hafta 1 · Öz ve Araz" data-baslik="Aynı cümle, üç uygulama">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 1 <span class="hafta">· aynı cümle, üç uygulama</span></div>
+    <h2>Aynı cümle, üç uygulama</h2>
+    <p class="giris"><strong class="senaryo">Müşteri “üreticiye o günün fiyatını öderiz” dedi.</strong> Ama “tartımdan sonra fiyat değişirse hangi fiyat geçerli?” diye sormasaydık, aşağıdaki üç uygulama da hatasız çalışır ve testten geçerdi. Yalnızca biri müşterinin istediğiydi.</p>
+    <div class="tablo-kap">
+      <table>
+        <thead><tr><th>Uygulama</th><th>Üretici ne görür?</th><th>Sessiz sonucu</th></tr></thead>
+        <tbody>
+          <tr><td><b>Tartım gününün fiyatı</b></td><td>Kantardan çıkarken kilo başına ne alacağını bilir.</td><td>Fiyat sonradan yükselirse kooperatif kârlı, üretici kayıpta kalır.</td></tr>
+          <tr><td><b>Ödeme gününün fiyatı</b></td><td>Ödeme gününe kadar ne alacağını bilmez.</td><td>Aynı gün tartılan iki çuval farklı fiyattan ödenebilir.</td></tr>
+          <tr><td><b>Ön fiyat ve sonradan fark</b></td><td>Önce avans, sezon sonunda fiyat farkı alır.</td><td>Gerçek kooperatiflere yakındır ama hesap ve test yükü artar.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="izgara iki" style="margin-top:1.4rem">
+      <div class="kutu olumlu"><h3>Müşterinin cevabı</h3><p>Tartım gününün fiyatı uygulanır. Teslimat ödeme listesine alınınca birim fiyat ve hakediş dondurulur, o günün fiyatı da artık değiştirilemez. <span class="ref">KK-036</span> <span class="ref">KB-F-04</span> <span class="ref">KB-F-05</span></p></div>
+      <div class="kutu"><h3>Varsayımı sessiz bırakmamak</h3><p>122 kabul kriterinin 21'i bir karara değil varsayıma dayanır ve belgede <b>(V)</b> ile işaretlidir. Müşteri cevabı gelince ilk bakılacak yer bu maddelerdir.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- H1-f · BİR CÜMLE, BEŞ BELİRSİZLİK -->
+<section class="bolum" id="bes-belirsizlik" data-site="/Urunler" data-hafta="Hafta 1 · Öz ve Araz" data-baslik="Bir cümle, beş belirsizlik">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 1 <span class="hafta">· müşterinin satış isteğindeki tek cümle</span></div>
+    <h2>“Dükkânlar toptan daha ucuz alır”: bir LLM neyi sessizce seçerdi?</h2>
+    <p class="giris"><strong class="senaryo">Müşteri satış isterken şöyle dedi: “Toptan satış ve belli bir alımın altındaki satış farklı olacak; dükkânlar toptan daha ucuz alır, biz kiloyla daha pahalı alırız.”</strong> Cümle açık görünüyor ama en az beş yorum taşıyor.</p>
+    <div class="tablo-kap">
+      <table>
+        <thead><tr><th>Belirsizlik</th><th>Sessizce seçilebilecek varsayım</th><th>Biz ne yaptık?</th></tr></thead>
+        <tbody>
+          <tr><td>Toptanı ne belirler: miktar mı, alıcının kim olduğu mu?</td><td>Yalnızca miktar: 50 kg alan herkes toptan fiyat öder.</td><td>Müşteriye sorduk; önce “miktar eşiği + onaylı firma” seçildi <span class="ref">KK-040</span></td></tr>
+          <tr><td>“Dükkân” olduğu nasıl anlaşılır?</td><td>Kayıtta “firmayım” kutusunu işaretleyen firmadır.</td><td>Vergi bilgisiyle kayıt, yönetici onayı <span class="ref">KB-M-02</span> <span class="ref">KB-M-03</span></td></tr>
+          <tr><td>Karışık siparişte (biraz paket, biraz toptan) hangi fiyat?</td><td>Toplam eşiği geçerse her satır toptan olur.</td><td>Paket ve koli ayrıldı: koli toptan, paket herkese perakende <span class="ref">KK-041</span> <span class="ref">KB-SA-03</span></td></tr>
+          <tr><td>“Belli bir alım” kaç kilo?</td><td>Bir sayı uydurulur ve koda gömülür.</td><td>Örnek değer, yalnızca ayar dosyasında <span class="ref">B-015</span></td></tr>
+          <tr><td>Fiyat değişirse verilmiş siparişe hangi fiyat?</td><td>Ödeme anındaki fiyat.</td><td>Sipariş anında donar <span class="ref">KB-SA-05</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="izgara iki" style="margin-top:1.2rem">
+      <div class="kutu vurgu"><h3>Claude'un sessiz seçimlerini görünür kıldık</h3><p class="kucuk">Müşterinin söylemediği ayrıntılarda Claude bir seçim yaptıysa bunu karar kaydında ayrı bir başlık altında listeledik: “Claude'un proje sahibi adına önerdiği ayrıntılar (gözden geçirilecek)”. Örnek: paket fiyatı = kg × kilo fiyatı, küçük pakete ambalaj payı yok. Bu seçim testlerden geçer; doğru olup olmadığını yalnızca müşteri söyleyebilir. <span class="ref">KK-041</span> <span class="ref">B-016</span></p></div>
+      <div class="kutu"><h3>Brooks'un uyarısı bizde de doğru çıktı</h3><p class="kucuk">“Bir yazılım sistemi kurmanın en zor parçası tam olarak neyin kurulacağına karar vermektir. … Müşteri ne istediğini bilmez.” (s. 14–15). İlk çözüm 50 kg eşikti; <strong class="senaryo">müşteri Ürünler sayfasını görünce “paketlenmiş ürünler farklı olsun” dedi.</strong> İstek, çalışan sürümü görünce netleşti.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- H1-g · DERLEYİCİ VE LLM -->
+<section class="bolum serit" id="derleyici-llm" data-site="/" data-hafta="Hafta 1 · Öz ve Araz" data-baslik="Derleyici, LLM ve güven">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 1 <span class="hafta">· güvenin kaynakları: LLM neyi değiştirdi?</span></div>
+    <h2>Derleyiciye güvendiğimiz şeyleri Claude vermiyor; güveni başka yerde kurduk</h2>
+    <div class="tablo-kap">
+      <table>
+        <thead><tr><th>Güvenin kaynağı</th><th>Derleyici</th><th>Claude (bu projede)</th><th>Eksiği ne kapattı?</th></tr></thead>
+        <tbody>
+          <tr><td><b>Belirlenimci</b></td><td>Aynı girdi, aynı çıktı</td><td>Aynı istek her seferinde farklı kod üretebilir</td><td>Her değişiklikten sonra <code>dotnet build</code> ve <code>dotnet test</code> (CLAUDE.md); değişiklik değil davranış denetlenir</td></tr>
+          <tr><td><b>Anlamı korur</b></td><td>Test edilmiş, kısmen kanıtlanmış</td><td>Garanti yok</td><td>Kabul kriteri → testin adı (<code>KB_SA_03_…</code>) → kod <span class="ref">KK-012</span></td></tr>
+          <tr><td><b>Kaynak formal</b></td><td>Belirsiz ifade derleme hatası verir</td><td>Belirsiz istekte sessizce bir yorum seçer</td><td>Belirsizlik kaydı (17 soru) ve karar noktasında sorma kuralı <span class="ref">KK-002</span></td></tr>
+          <tr><td><b>Hata olunca</b></td><td>Nadir, tekrarlanabilir</td><td>Sık, bağlama bağlı, çoğu zaman sessiz</td><td>Çalışan sitede elle deneme (parti hatası böyle bulundu); bağımsız doğrulama hâlâ açık <span class="ref">KK-004</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 style="margin-top:1.4rem">Zorluk kimin omzunda kaldı?</h3>
+    <div class="tablo-kap">
+      <table>
+        <thead><tr><th>Zorluk</th><th>LLM'in etkisi</th><th>Bu projede örnek</th></tr></thead>
+        <tbody>
+          <tr><td>Araz</td><td>Büyük ölçüde azalttı</td><td>EF Core eşlemesi, Razor formları, CSV çıktısı, SVG grafikler dakikalar içinde yazıldı</td></tr>
+          <tr><td>Karmaşıklık</td><td>Azaltmadı, kod hacmiyle arttı</td><td>Satış eklenince stok kalemi 4'ten 8'e çıktı; parti, sipariş ve iptal birbirine bağlandı</td></tr>
+          <tr><td>Uyum</td><td>Kuralı uygular; ama hangi kural?</td><td>Stopaj ve Bağ-Kur oranları örnek; gerçek değerleri müşteri henüz bildirmedi <span class="ref">B-010</span></td></tr>
+          <tr><td>Değişkenlik</td><td>Yeniden üretmek ucuz, tutarlılık pahalı</td><td>KK-041 tek turda yazıldı; tutarlılığı, kural değişmeyen alım tarafının testlerinin geçmeye devam etmesi gösterdi</td></tr>
+          <tr><td>Görünmezlik</td><td>Arttı: kimse okumuyorsa kimse görmüyor</td><td>Sınıf ve veritabanı diyagramı koddan otomatik üretildi; çizilince FK kısıtı olmayan üç bağ görüldü (Hafta 7)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- H1-h · BROOKS'UN ÖNERİLERİ VE GÜMÜŞ KURŞUN ADAYLARI -->
+<section class="bolum" id="brooks-oneriler" data-site="/Urunler" data-hafta="Hafta 1 · Öz ve Araz" data-baslik="Brooks'un önerileri bu projede">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 1 <span class="hafta">· makalenin 4. ve 5. bölümleri</span></div>
+    <h2>Brooks'un öze yönelik dört önerisi bu projede nasıl uygulandı?</h2>
+    <div class="izgara dort">
+      <div class="kutu olumlu"><h3>1 · Satın al, inşa etme</h3><p class="kucuk">Parola özeti ASP.NET Core'un hazır <code>IPasswordHasher</code>'ı; veritabanı SQLite, eşleme EF Core, test xUnit. Kart ödemesi kurmak yerine havale seçildi: kurulmayan altyapı en ucuzudur <span class="ref">KK-040</span>. Grafikleri ise kendimiz çizdik (KK-039): satın alma her zaman uygun değil.</p></div>
+      <div class="kutu olumlu"><h3>2 · Gereksinim arıtma, hızlı prototip</h3><p class="kucuk">“Müşteri ne istediğini, birkaç sürümü kurup denemeden tam söyleyemez.” <strong class="senaryo">Müşteri paket ve koli fikrini Ürünler sayfasını çalışırken görünce getirdi; logolu paket görselini de sayfayı görünce istedi</strong> <span class="ref">KK-041</span> <span class="ref">KK-042</span>.</p></div>
+      <div class="kutu olumlu"><h3>3 · İnşa etme, büyüt</h3><p class="kucuk">Müşteriye ilk gösterdiğimiz sürüm yalnızca üretici kaydı ve tartımdı <span class="ref">KK-014</span>. Kalite, fiyat, ödeme, stok, üretici hesabı, satış sırayla eklendi; her adımda çalışan bir sistem ve yeşil testler vardı (255 → 296).</p></div>
+      <div class="kutu olumlu"><h3>4 · Büyük tasarımcılar</h3><p class="kucuk">Brooks: tutkulu kullanıcısı olan sistemler “bir ya da birkaç tasarlayan zihnin ürünüdür”. Bizde kavramsal bütünlüğü tek karar verici korudu; Claude seçenek hazırladı, seçmedi <span class="ref">KK-002</span>.</p></div>
+    </div>
+    <h3 style="margin-top:1.6rem">1986'nın gümüş kurşun adayları, 2026'nın LLM'i</h3>
+    <div class="tablo-kap">
+      <table>
+        <thead><tr><th>Brooks'un adayı</th><th>Makaledeki hüküm</th><th>LLM ve bu proje</th></tr></thead>
+        <tbody>
+          <tr><td><b>Yapay zekâ</b> (4.3)</td><td>“Zor olan ne söyleneceğine karar vermektir, söylemek değil.”</td><td>Claude söylemeyi ucuzlattı; ne söyleneceği hâlâ 45 karar kaydında.</td></tr>
+          <tr><td><b>“Otomatik programlama”</b> (4.5)</td><td>Parnas: her zaman “o gün elde olandan bir üst seviye dille programlamanın” süslü adı oldu.</td><td>Türkçe istek bir üst seviye dil gibi çalıştı; ama kabul kriteri yine yazılmak zorundaydı.</td></tr>
+          <tr><td><b>Uzman sistemler</b> (4.4)</td><td>En önemli katkı: “uygulamanın karmaşıklığını programın kendisinden ayırmak”.</td><td>Kalite sınırları, kesinti oranları, paket boyları <code>appsettings.json</code>'da; kod onları okur.</td></tr>
+          <tr><td><b>Grafiksel programlama</b> (4.6)</td><td>Her diyagram “yazılım filinin yalnızca bir boyutunu” gösterir.</td><td>Bu sunumdaki dört diyagram dört ayrı boyut; birleştirince genel bakış kaybolur.</td></tr>
+          <tr><td><b>Program doğrulama</b> (4.7)</td><td>“Kusursuz doğrulama bile yalnızca programın spesifikasyona uyduğunu kanıtlar.”</td><td>296 test kriterleri doğrular. Kriter eksikse (parti hatası) testler de yeşil kalır.</td></tr>
+          <tr><td><b>Daha hızlı iş istasyonu</b> (4.9)</td><td>On kat hız, düşünme zamanını yine baskın bırakır.</td><td>Derleme ve test saniyeler sürüyor; günler, “paketler nasıl olsun?” sorusuna gitti.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · NAUR -->
+<section class="bolum serit" id="naur" data-site="/Panel/Odemeler" data-hafta="Hafta 2 · Program bir teoridir" data-baslik="Teori kimde?">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 2 <span class="hafta">· Naur, “Programming as Theory Building”</span></div>
+    <h2>Program bir teoridir: üç yetenek, üç soru</h2>
+    <p class="giris">Naur'a göre programı gerçekten bilen kişi üç şey yapabilir. Sistemi gerçekten anlıyor muyum diye kendime bu üç soruyu sordum; cevaplar aşağıda.</p>
+    <div class="izgara uc">
+      <div class="kutu vurgu">
+        <h3>1 · Dünyayla eşleme</h3>
+        <p class="soru">Teslimat neden üreticinin ortaklık bilgisini ayrıca saklıyor?</p>
+        <p>Üretici sonradan ortak olabilir ya da ortaklıktan çıkabilir. Kanun ortak dışı işlemlerin ayrı izlenmesini istediği için tartım anındaki durum fişte kalmalıdır. <span class="ref">KK-009</span> <span class="ref">KB-T-02</span> <span class="ref">KB-U-08</span></p>
+      </div>
+      <div class="kutu vurgu">
+        <h3>2 · Gerekçe</h3>
+        <p class="soru">Ödeme listesini hazırlayan kişi neden onaylayamıyor?</p>
+        <p>Para çıkışında “dört göz” ilkesi var: listeyi bir kişi hazırlar, başka bir yönetici onaylar. Teslimatın silinmemesi de aynı nedene dayanır: fiş üreticinin elindedir ve iz kalmalıdır. <span class="ref">KB-O-06</span> <span class="ref">KB-T-11</span></p>
+      </div>
+      <div class="kutu vurgu">
+        <h3>3 · Değişikliğe cevap</h3>
+        <p class="soru">Bağ-Kur oranı yarın değişirse ne yapılır?</p>
+        <p>Kod değişmez. <code>appsettings.json</code> içindeki <code>Kesintiler</code> bölümünde oran güncellenir. Kurallar Çekirdek'te tek yerde hesaplandığı için başka bir yere dokunulmaz. <span class="ref">B-010</span> <span class="ref">KB-A-01</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · TEORİ NEREDE YAŞAR -->
+<section class="bolum" id="teori-nerede" data-site="/Panel/Ureticiler" data-hafta="Hafta 2 · Program bir teoridir" data-baslik="Teori nerede yaşar?">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 2 <span class="hafta">· anlama borcu, otobüs faktörü, Lehman</span></div>
+    <h2>Teori yalnızca kafada kalırsa kaybolur</h2>
+    <p class="giris">Proje tek kişilik, yani otobüs faktörü 1 (KK-001). Yarın bu sistemi başka bir mühendis devralırsa kafamdakini bulabilmeli; bu yüzden teoriyi üç yere yazdım.</p>
+    <div class="rakamlar">
+      <div><b>122</b><span>kabul kriteri, 16 başlıkta</span></div>
+      <div><b>45</b><span>karar kaydı: bağlam, seçenekler, karar, gerekçe</span></div>
+      <div><b>17</b><span>belirsizlik, 11'i hâlâ açık ya da ertelendi</span></div>
+      <div><b>296</b><span>test; adı madde numarasını taşır</span></div>
+    </div>
+    <div class="izgara uc">
+      <div class="kutu">
+        <h3>Chesterton'ın çiti</h3>
+        <p>Ağırlık alanında binlik ayırıcı neden kabul edilmiyor? Çünkü “1.234” yazısı 1,234 kg olarak da 1.234 kg olarak da okunabilir. Kural tuhaf görünebilir ama gerekçesi kayıtlıdır; gerekçe bilinmeden kural kaldırılmaz. <span class="ref">KB-T-07</span></p>
+      </div>
+      <div class="kutu">
+        <h3>Lehman: E tipi sistem</h3>
+        <p>Sistem gerçek dünyaya gömülüdür. Fiyat her gün, mevzuat her yıl değişir. Lehman'ın I. yasasına göre böyle bir sistem değişmeye devam etmezse giderek daha az kullanışlı olur. Bu projede de böyle oldu: 45 kararın 12'si daha önceki bir kararı günceller ya da değiştirir. Örneğin KK-033, KK-013'ü; KK-037, KK-010'u; KK-040 da KK-007'yi değiştirir.</p>
+      </div>
+      <div class="kutu">
+        <h3>Test adı bir bağlantıdır</h3>
+        <p><code>KB_K_03_sinif_citlak_oranindan</code> testi kırılırsa hangi kuralın bozulduğu adından okunur: kabul-kriterleri.md'de KB-K-03, oradan da KK-036.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · SÜREÇ -->
+<section class="bolum serit" id="surec" data-site="/" data-hafta="Hafta 3 · Süreç" data-baslik="Spesifikasyon güdümlü döngü">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 3 <span class="hafta">· nasıl çalıştık: spesifikasyon güdümlü döngü</span></div>
+    <h2>Çalışma düzenimiz ve ondan saptığımız yer</h2>
+    <svg class="diyagram" viewBox="0 0 1000 200" role="img" aria-label="Spesifikasyon güdümlü döngü: Belirt, Doğrulama paketi, Üret, Doğrula, Kaydet; Kaydet'ten Belirt'e geri dönülür.">
+      <defs>
+        <marker id="uc1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="d-uc" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <g>
+        <rect class="d-kutu" x="10" y="30" width="170" height="86" rx="5"/>
+        <text class="d-baslik" x="95" y="62" text-anchor="middle">1 · Belirt</text>
+        <text class="d-not" x="95" y="84" text-anchor="middle">kabul-kriterleri.md</text>
+        <text class="d-not" x="95" y="101" text-anchor="middle">122 madde</text>
+
+        <rect class="d-kilit" x="210" y="30" width="170" height="86" rx="5"/>
+        <text class="d-baslik" x="295" y="62" text-anchor="middle">2 · Doğrulama paketi</text>
+        <text class="d-not" x="295" y="84" text-anchor="middle">xUnit, kriterden türetilir</text>
+        <text class="d-not" x="295" y="101" text-anchor="middle">KB_T_05_…</text>
+
+        <rect class="d-kutu" x="410" y="30" width="170" height="86" rx="5"/>
+        <text class="d-baslik" x="495" y="62" text-anchor="middle">3 · Üret</text>
+        <text class="d-not" x="495" y="84" text-anchor="middle">Claude ile adım adım</text>
+        <text class="d-not" x="495" y="101" text-anchor="middle">kurallar Çekirdek'te</text>
+
+        <rect class="d-kutu" x="610" y="30" width="170" height="86" rx="5"/>
+        <text class="d-baslik" x="695" y="62" text-anchor="middle">4 · Doğrula</text>
+        <text class="d-not" x="695" y="84" text-anchor="middle">her değişiklikten sonra</text>
+        <text class="d-not" x="695" y="101" text-anchor="middle">dotnet test</text>
+
+        <rect class="d-kutu" x="810" y="30" width="170" height="86" rx="5"/>
+        <text class="d-baslik" x="895" y="62" text-anchor="middle">5 · Kaydet</text>
+        <text class="d-not" x="895" y="84" text-anchor="middle">karar-kayitlari.md</text>
+        <text class="d-not" x="895" y="101" text-anchor="middle">belirsizlik-kaydi.md</text>
+
+        <line class="d-ok" x1="180" y1="73" x2="208" y2="73" marker-end="url(#uc1)"/>
+        <line class="d-ok" x1="380" y1="73" x2="408" y2="73" marker-end="url(#uc1)"/>
+        <line class="d-ok" x1="580" y1="73" x2="608" y2="73" marker-end="url(#uc1)"/>
+        <line class="d-ok" x1="780" y1="73" x2="808" y2="73" marker-end="url(#uc1)"/>
+        <path class="d-ok" d="M895,116 L895,165 L95,165 L95,118" marker-end="url(#uc1)"/>
+        <text class="d-not" x="495" y="186" text-anchor="middle">Her tur kısa ve doğrulanmış olmalı; 5. adımdan 1. adıma dönülür.</text>
+      </g>
+    </svg>
+    <div class="izgara uc" style="margin-top:1.2rem">
+      <div class="kutu vurgu"><h3>Sapma: önce taslak</h3><p>Kapsam kararları bitmeden çalışan bir taslakla başladık. Bu durumda 2. adım 3. adımdan önce gelmez. Riski azaltmak için her modülün kriterleri en geç o modül kodlanırken yazıldı ve testler kriterlerden türetildi. <span class="ref">KK-012</span></p></div>
+      <div class="kutu vurgu"><h3>Açık: test bağımsızlığı</h3><p>Testleri kodu yazan kaynak yazarsa, testler kodu değil varsayımı doğrular. Tek kişide belirtici ve doğrulayıcı rolleri ayrışmıyor. Bu karar hâlâ açık. <span class="ref">KK-001</span> <span class="ref">KK-004</span></p></div>
+      <div class="kutu"><h3>Cerrahi ekip, tek cerrah</h3><p>Kararları ben veririm; müşterinin cevabı gereken yerde ona sorarım. Claude seçenekleri ve ödünleşimleri hazırlar, karar noktasında kendisi seçmez, sorar. Brooks'un cerrahi ekibine benzer: yardımcı çoktur, karar veren tektir. <span class="ref">KK-002</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · BELİRSİZLİK KAYDI -->
+<section class="bolum" id="belirsizlik" data-site="/" data-hafta="Hafta 4 · Belirsizlik avı" data-baslik="Belirsizlik kaydı">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 4 <span class="hafta">· altı belirsizlik türü</span></div>
+    <h2>Belirsizlik kaydı: 17 soru, 6'sı kapandı</h2>
+    <p class="giris">Müşteriyle konuşurken netleşmeyen her şeyi bu kayda yazdık: türü ve en az iki yorumu. Bir kısmını müşteri cevapladı, bir kısmında varsayımla ilerledik, bir kısmı hâlâ açık.</p>
+    <div class="tablo-kap">
+      <table>
+        <thead><tr><th>No</th><th>Belirsizlik</th><th>Tür</th><th>Yorumlar</th><th>Durum</th></tr></thead>
+        <tbody>
+          <tr><td class="no">B-001</td><td>Alım firması mı, kooperatif mi?</td><td>Yapısal</td><td>İkisini de desteklemek · birini seçmek</td><td><span class="etiket varsayim">Varsayım</span> KK-006</td></tr>
+          <tr><td class="no">B-002</td><td>Aynı üretici aynı gün iki kez teslimat yaparsa?</td><td>Eksiklik</td><td>Ayrı teslimat · birleştirme</td><td><span class="etiket acik">Açık</span></td></tr>
+          <tr><td class="no">B-003</td><td>Tartımdan sonra fiyat değişirse?</td><td>Eksiklik</td><td>Tartım günü · ödeme günü · ön fiyat + fark</td><td><span class="etiket varsayim">Varsayım</span> KK-036</td></tr>
+          <tr><td class="no">B-004</td><td>Ortağa ürün teslim zorunluluğu?</td><td>Eksiklik</td><td>Yok · asgari miktar · oran</td><td><span class="etiket">Ertelendi</span></td></tr>
+          <tr><td class="no">B-005</td><td>“Personel” tek rol mü, ayrı roller mi?</td><td>Sözcüksel</td><td>Tek rol · kantar, eksper, muhasebe ayrı</td><td><span class="etiket cozuldu">Çözüldü</span> KK-033</td></tr>
+          <tr><td class="no">B-006</td><td>“Fıstık”: ham mı, kuru mu?</td><td>Sözcüksel</td><td>Yalnız kuru · yalnız ham · ikisi ayrı fiyatla</td><td><span class="etiket cozuldu">Çözüldü</span> KK-029</td></tr>
+          <tr><td class="no">B-007</td><td>Ham ile kuru fiyat ilişkisi, sınıf hangisinde?</td><td>Eksiklik</td><td>Ayrı giriş · randımanla hesap</td><td><span class="etiket varsayim">Varsayım</span> KK-036</td></tr>
+          <tr><td class="no">B-008</td><td>Ham fıstıkta dara ve azami ağırlık farklı mı?</td><td>Eksiklik</td><td>Aynı kural · türe göre</td><td><span class="etiket acik">Açık</span></td></tr>
+          <tr><td class="no">B-009</td><td>Kalite ve nem sınırlarının gerçek değeri?</td><td>Muğlaklık</td><td>Ayardaki örnek · borsa / TMO standardı</td><td><span class="etiket acik">Açık</span></td></tr>
+          <tr><td class="no">B-010</td><td>Stopaj, tescil, Bağ-Kur oranları?</td><td>Eksiklik</td><td>Herkese aynı · üretici türüne göre</td><td><span class="etiket acik">Açık</span></td></tr>
+          <tr><td class="no">B-011</td><td>“Arayüz sözleşmesi” hangi belge?</td><td>Gönderim</td><td>Gösterilen belge elimizde yok</td><td><span class="etiket acik">Açık</span></td></tr>
+          <tr><td class="no">B-012</td><td>Kâğıttaki ortaklar nasıl aktarılır, çıkış nasıl?</td><td>Eksiklik</td><td>Sistem numarası · eski numara korunur</td><td><span class="etiket cozuldu">Çözüldü</span> KK-038</td></tr>
+          <tr><td class="no">B-013</td><td>Ödenmiş teslimatta sonradan hata bulunursa?</td><td>Eksiklik</td><td>Düzeltme fişi · sonraki ödemeden mahsup</td><td><span class="etiket acik">Açık</span></td></tr>
+          <tr><td class="no">B-014</td><td>Ödemesi alınmış sipariş iade edilirse?</td><td>Eksiklik</td><td>İade yok · para iadesi ve stoğa geri giriş</td><td><span class="etiket acik">Açık</span></td></tr>
+          <tr><td class="no">B-015</td><td>Paket, koli, kargo ücretinin gerçek değerleri?</td><td>Muğlaklık</td><td>Ayardaki örnek · ağırlığa göre kargo</td><td><span class="etiket acik">Açık</span></td></tr>
+          <tr><td class="no">B-016</td><td>Kavrulmuş tuzlu mu, iç sınıflanır mı?</td><td>Eksiklik</td><td>Tuzsuz, iç sınıfsız · tuzlu ayrı ürün</td><td><span class="etiket acik">Açık</span></td></tr>
+          <tr><td class="no">B-017</td><td>Kimlik tutan üç sütuna FK kısıtı konmalı mı?</td><td>Eksiklik</td><td>FK ekle · kurallara bırak</td><td><span class="etiket acik">Açık</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="kucuk soluk" style="margin-top:.8rem">“Varsayım” yazanlarda müşteriden kesin cevap gelmedi; gerçek bir kooperatifin uygulamasıyla ilerledik ve cevap gelince ilk bakılacak yer bunlar.</p>
+  </div>
+</section>
+
+<!-- 10 · VURGU VE TEST EDİLEBİLİRLİK -->
+<section class="bolum" id="vurgu" data-site="/Panel/Kalite" data-hafta="Hafta 4 · Belirsizlik avı" data-baslik="Vurgu ve test edilebilirlik">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 4 <span class="hafta">· vurgu tekniği, muğlak kelimeler</span></div>
+    <h2>Her kelime bir soru</h2>
+    <div class="izgara iki">
+      <div>
+        <h3>Vurgu tekniği: bir cümle, dört soru</h3>
+        <div class="tablo-kap">
+          <table>
+            <thead><tr><th>Vurgulanan</th><th>Doğan soru</th><th>Sonuç</th></tr></thead>
+            <tbody>
+              <tr><td>“<b>bir alım firması ya da kooperatif</b>”</td><td>Hangisi? İkisi birden mi?</td><td class="no">KK-006</td></tr>
+              <tr><td>“<b>üreticilerden</b>”</td><td>Ortak olmayan üreticiden de alınır mı?</td><td class="no">KK-009</td></tr>
+              <tr><td>“<b>fıstık</b> teslim alıyor”</td><td>Ham mı, kuru mu?</td><td class="no">KK-029</td></tr>
+              <tr><td>“<b>ödeme yapıyor</b>”</td><td>Ne zaman, nasıl, hangi fiyatla?</td><td class="no">KK-036</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>Muğlak gereksinimden test edilebilir kurala</h3>
+        <p class="soluk">Muğlak: “Kaliteli fıstığa daha iyi fiyat verilir.”</p>
+        <div class="gwt">Kuru fıstıkta çıtlak oranı ≥ %80 → A
+               ≥ %60 → B
+               altı  → C   (sınırlar dahil)
+Fiyat: Kuru B ≤ Kuru A, Kuru C ≤ Kuru B</div>
+        <p><span class="ref">KB-K-03</span> <span class="ref">KB-F-02</span> Eşikler örnektir ve yalnızca <code>appsettings.json → Kalite</code> içinde durur (B-009). Kural sabittir, değer değişebilir.</p>
+        <h3 style="margin-top:1.2rem">Önceliklendirme</h3>
+        <p class="kucuk">İlk taslağı bilerek dar tuttuk: yalnızca üretici kaydı ve tartım (KK-014). Kalite, fiyat, ödeme ve stok sonraki adımlarda eklendi. Tüketici satışı önce “olmayacak” sınıfına kondu (KK-007); <strong class="senaryo">müşteri alım sistemini görünce istedi ve eklendi</strong> (KK-040).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · KAPSAM DİYAGRAMI -->
+<section class="bolum serit" id="kapsam" data-site="/" data-hafta="Hafta 5 · Sınırlar ve kabul kriterleri" data-baslik="Kapsam diyagramı">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 5 <span class="hafta">· sistem sınırı, aktörler</span></div>
+    <h2>Sistem sınırı: içeride ne var, dışarıda kim var?</h2>
+    <svg class="diyagram" viewBox="0 0 900 570" role="img" aria-label="Kapsam diyagramı. Ortada sistem; solda Üretici, Müşteri ve Ziyaretçi, sağda Personel ve Yönetici, altta Banka ve Ticaret Borsası. Üstte kapsam dışı: sepet, kart ile ödeme, fason işleme, kabuk satışı." style="max-width:900px">
+      <defs>
+        <marker id="uc2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="d-uc" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect class="d-dis" x="250" y="14" width="400" height="64" rx="5"/>
+      <text class="d-baslik" x="450" y="40" text-anchor="middle">Kapsam dışı</text>
+      <text class="d-disari" x="450" y="62" text-anchor="middle">sepet · kart ile ödeme · fason işleme · kabuk satışı</text>
+
+      <rect class="d-sistem" x="260" y="120" width="380" height="290" rx="6"/>
+      <text class="d-baslik" x="450" y="158" text-anchor="middle">Siirt Fıstığı Alım ve</text>
+      <text class="d-baslik" x="450" y="178" text-anchor="middle">Üretici Ödeme Sistemi</text>
+      <text class="d-etiket" x="450" y="222" text-anchor="middle">Üretici · Teslimat · Kalite</text>
+      <text class="d-etiket" x="450" y="246" text-anchor="middle">Günlük fiyat · Avans ve kesinti</text>
+      <text class="d-etiket" x="450" y="270" text-anchor="middle">Ödeme listesi · Depo stoku</text>
+      <text class="d-etiket" x="450" y="294" text-anchor="middle">Raporlar · Duyurular · Personel</text>
+      <text class="d-etiket" x="450" y="318" text-anchor="middle">Satış partisi · Sipariş · Müşteri</text>
+      <text class="d-not" x="450" y="352" text-anchor="middle">Ana site /  ·  Panel /panel  ·  Hesabım /hesabim</text>
+      <text class="d-not" x="450" y="370" text-anchor="middle">Siparişlerim /siparislerim</text>
+      <text class="d-not" x="450" y="392" text-anchor="middle">Kurallar: SiirtFistik.Cekirdek</text>
+
+      <rect class="d-kutu" x="20" y="40" width="200" height="84" rx="5"/>
+      <text class="d-baslik" x="120" y="66" text-anchor="middle">Üretici</text>
+      <text class="d-not" x="120" y="88" text-anchor="middle">Hesabım: teslimat, bakiye</text>
+      <text class="d-not" x="120" y="106" text-anchor="middle">fiş, IBAN değişikliği</text>
+
+      <rect class="d-kutu" x="20" y="200" width="200" height="84" rx="5"/>
+      <text class="d-baslik" x="120" y="226" text-anchor="middle">Müşteri</text>
+      <text class="d-not" x="120" y="248" text-anchor="middle">Bireysel ya da firma: paket,</text>
+      <text class="d-not" x="120" y="266" text-anchor="middle">onaylı firma koli sipariş eder</text>
+
+      <rect class="d-kutu" x="20" y="360" width="200" height="84" rx="5"/>
+      <text class="d-baslik" x="120" y="386" text-anchor="middle">Ziyaretçi</text>
+      <text class="d-not" x="120" y="408" text-anchor="middle">Ana site: günün fiyatı,</text>
+      <text class="d-not" x="120" y="426" text-anchor="middle">duyurular, ortaklık</text>
+
+      <rect class="d-kutu" x="680" y="40" width="200" height="84" rx="5"/>
+      <text class="d-baslik" x="780" y="66" text-anchor="middle">Personel</text>
+      <text class="d-not" x="780" y="88" text-anchor="middle">Tartım, kalite, stok,</text>
+      <text class="d-not" x="780" y="106" text-anchor="middle">ödeme listesi, parti, sipariş</text>
+
+      <rect class="d-kutu" x="680" y="360" width="200" height="84" rx="5"/>
+      <text class="d-baslik" x="780" y="386" text-anchor="middle">Yönetici</text>
+      <text class="d-not" x="780" y="408" text-anchor="middle">Fiyat, avans, ortaklık,</text>
+      <text class="d-not" x="780" y="426" text-anchor="middle">listeyi onaylar, firma onayı</text>
+
+      <rect class="d-kutu" x="230" y="476" width="200" height="84" rx="5"/>
+      <text class="d-baslik" x="330" y="502" text-anchor="middle">Banka</text>
+      <text class="d-not" x="330" y="524" text-anchor="middle">dış sistem</text>
+      <text class="d-not" x="330" y="542" text-anchor="middle">ödeme listesi (CSV) · havale</text>
+
+      <rect class="d-kutu" x="470" y="476" width="200" height="84" rx="5"/>
+      <text class="d-baslik" x="570" y="502" text-anchor="middle">Ticaret Borsası</text>
+      <text class="d-not" x="570" y="524" text-anchor="middle">dış sistem</text>
+      <text class="d-not" x="570" y="542" text-anchor="middle">tescil listesi (CSV)</text>
+
+      <line class="d-ok" x1="220" y1="100" x2="258" y2="170" marker-end="url(#uc2)"/>
+      <line class="d-ok" x1="220" y1="242" x2="258" y2="242" marker-end="url(#uc2)"/>
+      <line class="d-ok" x1="220" y1="400" x2="258" y2="360" marker-end="url(#uc2)"/>
+      <line class="d-ok" x1="680" y1="100" x2="642" y2="170" marker-end="url(#uc2)"/>
+      <line class="d-ok" x1="680" y1="400" x2="642" y2="360" marker-end="url(#uc2)"/>
+      <line class="d-ok" x1="340" y1="410" x2="335" y2="474" marker-end="url(#uc2)"/>
+      <line class="d-ok" x1="560" y1="410" x2="565" y2="474" marker-end="url(#uc2)"/>
+    </svg>
+    <p class="kucuk soluk">Banka ve borsaya sistemden canlı bağlantı yoktur, yalnızca dosya verilir. Müşterinin havalesini personel hesapta görüp sistemde onaylar.</p>
+  </div>
+</section>
+
+<!-- 12 · KULLANIM SENARYOSU VE KABUL KRİTERİ -->
+<section class="bolum" id="senaryo" data-site="/Panel/Kalite" data-hafta="Hafta 5 · Sınırlar ve kabul kriterleri" data-baslik="Senaryo ve kabul kriteri">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 5 <span class="hafta">· kullanım senaryosu, Given-When-Then, sınırdaki örnekler</span></div>
+    <h2>“Kalite belirle”: senaryodan kritere, kriterden teste</h2>
+    <div class="izgara iki">
+      <div>
+        <h3>Kullanım senaryosu</h3>
+        <p class="kucuk soluk">Aktör: personel (eksper) · Ön koşul: teslimat “Tartıldı” durumunda</p>
+        <ol class="akis">
+          <li>Personel fiş numarasıyla teslimatı bulur.</li>
+          <li>Nemi, kuru fıstıkta ayrıca çıtlak oranını girer.</li>
+          <li>Sistem sınıfı verir ve fazla nemi ağırlıktan düşer.</li>
+          <li>Teslimat “Kalite belirlendi” olur ve stoka girer.</li>
+        </ol>
+        <h3 style="margin-top:.6rem">Alternatif akışlar</h3>
+        <ul class="alt-akis">
+          <li><b>1a</b> Kalite daha önce girildiyse değiştirilemez; teslimat iptal edilip yeniden tartılır. <span class="ref">KB-K-01</span></li>
+          <li><b>2a</b> Ham fıstıkta çıtlak girilirse hata verilir; sınıf yalnızca kuruda vardır. <span class="ref">KB-K-02</span></li>
+          <li><b>3a</b> Kuruda nem %12'nin üstündeyse alım reddedilir, teslimat “Kalite reddi” gerekçesiyle iptal olur. <span class="ref">KB-K-05</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Kabul kriteri</h3>
+        <div class="gwt"><b>Given</b> 1.000 kg net kuru fıstık tartıldı,
+      standart nem %7
+<b>When</b>  eksper nemi %9 girer
+<b>Then</b>  20 kg düşülür, ödemeye esas 980 kg olur
+      ve net 1.000 kg değişmez          <span class="ref">KB-K-04</span></div>
+        <h3>Sınırdaki örnekler <span class="soluk kucuk">(testlerdeki değerler)</span></h3>
+        <div class="izgara iki" style="gap:16px">
+          <div class="tablo-kap">
+            <table>
+              <thead><tr><th class="sayi">Çıtlak %</th><th>Sınıf</th></tr></thead>
+              <tbody>
+                <tr><td class="sayi">80</td><td>A</td></tr>
+                <tr><td class="sayi">79,99</td><td>B</td></tr>
+                <tr><td class="sayi">60</td><td>B</td></tr>
+                <tr><td class="sayi">59,99</td><td>C</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="tablo-kap">
+            <table>
+              <thead><tr><th class="sayi">Nem %</th><th>1.000 kg net için</th></tr></thead>
+              <tbody>
+                <tr><td class="sayi">5</td><td>1.000 kg, ek ağırlık yok</td></tr>
+                <tr><td class="sayi">7</td><td>1.000 kg, düşüm yok</td></tr>
+                <tr><td class="sayi">12</td><td>950 kg, kabul</td></tr>
+                <tr><td class="sayi">12,01</td><td>alım reddi</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p class="kucuk soluk" style="margin-top:.6rem"><code>KB_K_03_sinif_citlak_oranindan</code> · <code>KB_K_04_fazla_nem_agirliktan_dusulur</code> · <code>KB_K_05_red_sinirinin_ustunde_alim_reddedilir</code></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 · KALİTE SENARYOSU -->
+<section class="bolum" id="kalite-senaryosu" data-site="/giris?rol=Uretici" data-hafta="Hafta 5 · Sınırlar ve kabul kriterleri" data-baslik="Kalite senaryosu">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 5 <span class="hafta">· işlevsel olmayan gereksinim</span></div>
+    <h2>“Hesap güvenli olmalı” bir vaat değildir</h2>
+    <p class="giris"><strong class="senaryo">Müşteri “üreticiler kendi hesabına girebilsin ama hesap güvenli olsun” dedi.</strong> Bunu ölçülebilir hale getirmek için dört soru sorduk; üretici girişi bu cevaplarla yazıldı.</p>
+    <div class="izgara dort">
+      <div class="kutu vurgu"><h3>Ne zaman?</h3><p>Herhangi bir anda, üretici giriş sayfası internete açıkken.</p></div>
+      <div class="kutu vurgu"><h3>Ne olunca?</h3><p>Biri bir üreticinin T.C. numarasıyla art arda yanlış parola ya da yanlış giriş kodu denerse.</p></div>
+      <div class="kutu vurgu"><h3>Sistem ne yapmalı?</h3><p>Beşinci hatalı denemeden sonra o hesaba girişi kapatmalı. Kilit panelde görünmeli. Hata mesajı hangi bilginin yanlış olduğunu söylememeli.</p></div>
+      <div class="kutu vurgu"><h3>Ne kadar iyi?</h3><p>15 dakika boyunca doğru parolayla bile girilememeli. Başarılı girişte sayaç sıfırlanmalı.</p></div>
+    </div>
+    <p style="margin-top:1.2rem"><span class="ref">KB-UG-02</span> <span class="ref">KB-UG-05</span> Aynı dille yazılmış diğer kurallar: giriş kodu 7 gün geçerlidir, yalnızca özeti saklanır (KB-UG-03); IBAN ilk ve son 4 karakter dışında maskelenir (KB-UG-07).</p>
+  </div>
+</section>
+
+<!-- 14 · DURUM MAKİNESİ -->
+<section class="bolum serit" id="durum-makinesi" data-site="/Panel/Teslimatlar" data-hafta="Hafta 6 · Formale doğru" data-baslik="Teslimat durum makinesi">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 6 <span class="hafta">· durum makinesi, geçiş tablosu</span></div>
+    <h2>Teslimatın hayatı: beş durum</h2>
+    <svg class="diyagram" viewBox="0 0 1000 320" role="img" aria-label="Teslimat durum makinesi. Tartıldı'dan KaliteBelirle ile Kalite belirlendi'ye; listeye alınınca Ödeme listesinde'ye; Onayla ile Ödendi'ye. Liste geri çevrilirse Kalite belirlendi'ye döner. Tartıldı ve Kalite belirlendi durumlarından gerekçeyle İptal'e geçilir; nem yüzde 12'yi aşarsa Tartıldı'dan İptal'e.">
+      <defs>
+        <marker id="uc3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="d-uc" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="uc3i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="d-uc-iptal" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="uc3g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="d-uc-geri" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <circle class="d-uc" cx="100" cy="18" r="7"/>
+      <line class="d-ok" x1="100" y1="25" x2="100" y2="58" marker-end="url(#uc3)"/>
+      <text class="d-etiket" x="112" y="46">Olustur (tartım)</text>
+
+      <rect class="d-durum" x="20" y="60" width="160" height="56" rx="6"/>
+      <text class="d-baslik" x="100" y="93" text-anchor="middle">Tartıldı</text>
+      <rect class="d-durum" x="290" y="60" width="180" height="56" rx="6"/>
+      <text class="d-baslik" x="380" y="93" text-anchor="middle">Kalite belirlendi</text>
+      <rect class="d-durum" x="580" y="60" width="180" height="56" rx="6"/>
+      <text class="d-baslik" x="670" y="93" text-anchor="middle">Ödeme listesinde</text>
+      <rect class="d-son" x="850" y="60" width="130" height="56" rx="6"/>
+      <text class="d-baslik" x="915" y="93" text-anchor="middle">Ödendi</text>
+      <rect class="d-iptal" x="130" y="248" width="170" height="52" rx="6"/>
+      <text class="d-baslik" x="215" y="279" text-anchor="middle">İptal</text>
+
+      <line class="d-ok" x1="180" y1="88" x2="288" y2="88" marker-end="url(#uc3)"/>
+      <text class="d-etiket" x="234" y="78" text-anchor="middle">KaliteBelirle</text>
+      <line class="d-ok" x1="470" y1="88" x2="578" y2="88" marker-end="url(#uc3)"/>
+      <text class="d-etiket" x="524" y="78" text-anchor="middle">listeye alındı</text>
+      <line class="d-ok" x1="760" y1="88" x2="848" y2="88" marker-end="url(#uc3)"/>
+      <text class="d-etiket" x="804" y="78" text-anchor="middle">Onayla</text>
+      <text class="d-not" x="804" y="138" text-anchor="middle">yalnızca yönetici,</text>
+      <text class="d-not" x="804" y="153" text-anchor="middle">hazırlayan değil</text>
+
+      <path class="d-ok-geri" d="M670,116 C670,200 400,200 400,118" marker-end="url(#uc3g)"/>
+      <text class="d-etiket-geri" x="535" y="210" text-anchor="middle">GeriCevir (gerekçe)</text>
+
+      <line class="d-ok-iptal" x1="80" y1="116" x2="170" y2="246" marker-end="url(#uc3i)"/>
+      <text class="d-etiket-iptal" x="98" y="170" text-anchor="end">IptalEt (gerekçe)</text>
+      <text class="d-etiket-iptal" x="98" y="186" text-anchor="end">ya da nem &gt; %12</text>
+      <line class="d-ok-iptal" x1="330" y1="116" x2="262" y2="246" marker-end="url(#uc3i)"/>
+      <text class="d-etiket-iptal" x="308" y="200">IptalEt (gerekçe)</text>
+      <text class="d-etiket-iptal" x="308" y="216">stok ve avans yetiyorsa</text>
+    </svg>
+    <div class="tablo-kap" style="margin-top:1rem">
+      <table class="gecis">
+        <thead><tr><th>Durum \ olay</th><th>KaliteBelirle</th><th>Listeye al</th><th>Onayla</th><th>Geri çevir</th><th>IptalEt</th></tr></thead>
+        <tbody>
+          <tr><td><b>Tartıldı</b></td><td class="izin">Kalite belirlendi<br><span class="kucuk">(nem &gt; %12: İptal)</span></td><td class="yok">alınmaz</td><td class="yok">—</td><td class="yok">—</td><td class="izin">İptal</td></tr>
+          <tr><td><b>Kalite belirlendi</b></td><td class="yok">hata: değiştirilemez</td><td class="izin">Ödeme listesinde<br><span class="kucuk">(fiyat ve IBAN varsa)</span></td><td class="yok">—</td><td class="yok">—</td><td class="izin">İptal<br><span class="kucuk">(stok, avans yetiyorsa)</span></td></tr>
+          <tr><td><b>Ödeme listesinde</b></td><td class="yok">hata</td><td class="yok">başka listeye alınmaz</td><td class="izin">Ödendi</td><td class="izin">Kalite belirlendi</td><td class="yok">hata</td></tr>
+          <tr><td><b>Ödendi</b></td><td class="yok">hata</td><td class="yok">—</td><td class="yok">—</td><td class="yok">—</td><td class="yok">hata</td></tr>
+          <tr><td><b>İptal</b></td><td class="yok">hata</td><td class="yok">—</td><td class="yok">—</td><td class="yok">—</td><td class="yok">hata: zaten iptal</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="kucuk" style="margin-top:.8rem"><b>Tablonun sorduğu soru:</b> “Ödendi” satırının tamamı boş. Ödendikten sonra tartımın yanlış olduğu anlaşılırsa ne yapılır: iade mi, sonraki ödemeden mahsup mu? Tabloyu çizince fark ettik; müşteriye sorulacaklar listesine girdi. <span class="ref">KB-T-19</span> <span class="ref">B-013</span></p>
+  </div>
+</section>
+
+<!-- 15 · SÖZLEŞME VE DEĞİŞMEZ -->
+<section class="bolum" id="sozlesme" data-site="/Panel/Odemeler" data-hafta="Hafta 6 · Formale doğru" data-baslik="Sözleşme ve değişmez">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 6 <span class="hafta">· ön koşul, son koşul, değişmez, sözleşmeyle tasarım</span></div>
+    <h2>Sözleşme: ne ister, ne garanti eder, neye dokunmaz?</h2>
+    <div class="izgara iki">
+      <div>
+        <h3><code>Teslimat.KaliteBelirle(nem, çıtlak, …)</code></h3>
+        <div class="tablo-kap">
+          <table>
+            <tbody>
+              <tr><th style="width:9.5rem">Ön koşul</th><td>Durum = Tartıldı. 0 ≤ nem &lt; 100. Kuruda 0 ≤ çıtlak ≤ 100, hamda çıtlak yok. En fazla 2 ondalık.</td></tr>
+              <tr><th>Son koşul</th><td>Nem ≤ %12 ise Durum = Kalite belirlendi; sınıf ve ödemeye esas kg dolu. Nem &gt; %12 ise Durum = İptal, gerekçe “Kalite reddi”, ölçüm saklı.</td></tr>
+              <tr><th>Dokunulmayan</th><td>Brüt, dara, net, ürün türü, tartım zamanı. Testte <code>Assert.Equal(net, t.NetKg)</code> ile denetlenir.</td></tr>
+              <tr><th>Ön koşul bozulursa</th><td>Durum değişmez; alan adıyla hata döner (<code>Sonuc&lt;T&gt;</code>).</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 style="margin-top:1.2rem">Geçersiz durumu temsil edilemez kılmak</h3>
+        <ul class="kucuk">
+          <li>Tek bir <code>Durum</code> alanı var. <code>odendiMi</code>, <code>iptalMi</code> gibi birbirini tutmayabilecek bayraklar yok.</li>
+          <li><code>Durum { get; private set; }</code>: durum yalnızca sınıfın kendi yöntemleriyle değişir.</li>
+          <li><code>OdemeListesineAl</code> ve <code>OdendiOlarakIsaretle</code> <code>internal</code>'dır; yalnızca ödeme listesi çağırabilir.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Değişmez <span class="ref">KB-O-10</span></h3>
+        <blockquote class="alinti" style="font-size:1.1rem;margin-top:.4rem">Bir üreticiye ödenen net tutar ile verilen avansların toplamı, teslim ettiği ve fiyatı belli ürünün net değerini hiçbir anda aşmaz.</blockquote>
+        <p>Tek bir senaryo bu değişmezi kanıtlamaz, çünkü işlem sırası sonsuz çeşitlidir (sıralama patlaması). Bu yüzden test rastgele sıra üretir:</p>
+        <pre class="kod-blok"><span class="yorum">// KB_O_10_odeme_ve_avans_urun_degerini_asmaz</span>
+5 tohum × 200 rastgele adım:
+  tartım · kalite · avans · listeleme
+  onay · geri çevirme · iptal
+<span class="vurgu">her adımdan sonra:</span>
+  ödenen net + tüm avanslar ≤ ürünün net değeri
+  alacak ≥ 0                     <span class="yorum">// KB-B-03</span></pre>
+        <p class="kucuk soluk">Bu test biçimsel bir kanıt değildir. TLA+ gibi bir model denetleyici bütün sıraları tarar; rastgele test ise yalnızca örnek alır. Yine de tek tek yazılmış senaryoların göremeyeceği sıraları dener.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 · MODÜLERLİK -->
+<section class="bolum serit" id="moduller" data-site="/Panel/Raporlar" data-hafta="Hafta 7 · Modülerlik" data-baslik="Bilgi gizleme">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 7 <span class="hafta">· Parnas, bilgi gizleme</span></div>
+    <h2>Modülleri işin adımlarına göre değil, değişebilecek kararlara göre ayırmak</h2>
+    <div class="izgara iki">
+      <div class="tablo-kap">
+        <table>
+          <thead><tr><th>Modül (Çekirdek)</th><th>Gizlediği karar</th></tr></thead>
+          <tbody>
+            <tr><td class="no">Ureticiler/TcKimlikNo, Iban</td><td>Numara doğrulama algoritmaları</td></tr>
+            <tr><td class="no">Ortak/Kilogram, Para</td><td>Ağırlık metninin okunması, kuruş yuvarlama</td></tr>
+            <tr><td class="no">Kalite/KaliteHesabi</td><td>Sınıf eşikleri, nem düşümü formülü</td></tr>
+            <tr><td class="no">Odemeler/KesintiHesabi</td><td>Kesinti oranları ve yuvarlama</td></tr>
+            <tr><td class="no">Odemeler/OdemeListesi</td><td>Kim listeye girer, kim atlanır, avans mahsubu, banka CSV biçimi</td></tr>
+            <tr><td class="no">Fiyatlar/GunlukFiyat</td><td>Fiyat kalemleri, hangi günün fiyatı geçerli</td></tr>
+            <tr><td class="no">Stok/Depo</td><td>Stokun hareketlerden hesaplanması</td></tr>
+            <tr><td class="no">Ureticiler/UreticiGirisi</td><td>Giriş kodu, deneme sayısı, kilit süresi</td></tr>
+            <tr><td class="no">Raporlar/AlimSerisi</td><td>Grafiğin günlük mü aylık mı olacağı (62 gün eşiği)</td></tr>
+            <tr><td class="no">Stok/Parti, Satis/SatisStoku</td><td>Hangi stok girişinin hangi partide olduğu, siparişin en eski partiden ayrılması</td></tr>
+            <tr><td class="no">Satis/Siparis, SatisAyarlari</td><td>Paket ve koli büyüklükleri, kimin koli alabileceği, paket fiyatı</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Değişiklik gelince kaç yere dokunulur?</h3>
+        <div class="tablo-kap">
+          <table>
+            <thead><tr><th>Değişiklik</th><th>Dokunulan yer</th></tr></thead>
+            <tbody>
+              <tr><td>Stopaj %2 → %4</td><td>Yalnızca <code>appsettings.json</code>; kod değişmez</td></tr>
+              <tr><td>A sınıfı eşiği %80 → %75</td><td>Yalnızca <code>appsettings.json</code></td></tr>
+              <tr><td>Banka CSV'ye yeni sütun</td><td>Yalnızca <code>OdemeListesi.BankaCsv</code></td></tr>
+              <tr><td>Kilit süresi 15 → 30 dk</td><td>Yalnızca <code>UreticiGirisi</code></td></tr>
+              <tr><td>2 kg paket eklenir</td><td>Yalnızca <code>appsettings.json → Satis</code></td></tr>
+              <tr><td>Kuruya bir D sınıfı eklenir</td><td><b>Çekirdekte 3 dosya</b> (KaliteHesabi, GunlukFiyat, Depo; stok ve satış kalemleri buradan türer) ve panel sayfaları</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="not-kutusu"><b>Ödünleşim:</b> Sınıf sayısı (A, B, C) tek bir modülde gizlenmedi. Fiyatın dört kalemi ve stokun sekiz kalemi (ham; kuru, kavrulmuş A/B/C; iç) bu sayıyı açıkça bilir. Karşılığında fiyat formu, stok tablosu ve grafik sade kaldı. Bu ödünleşim bir karar kaydında yazılı değil; bu analizle ortaya çıktı.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 · BAĞLAŞIM, DERİN MODÜL -->
+<section class="bolum" id="baglasim" data-site="/Panel" data-hafta="Hafta 7 · Modülerlik" data-baslik="Bağlaşım ve derin modül">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 7 <span class="hafta">· bağlaşım, uyum, derin modül, Conway</span></div>
+    <h2>Bağımlılık tek yönlü, arayüz dar</h2>
+    <div class="izgara uc">
+      <div class="kutu vurgu">
+        <h3>Bağımlılığın yönü</h3>
+        <pre class="kod-blok">SiirtFistik.Web     ─┐
+                     ├─→ SiirtFistik.Cekirdek
+SiirtFistik.Testler ─┘</pre>
+        <p class="kucuk">Çekirdek ne veritabanını ne de arayüzü tanır; içinde EF Core ya da ASP.NET başvurusu yoktur. Testler yalnızca Çekirdek'e başvurur. Bu yüzden 296 test sunucu açmadan çalışır. Kural sayfaya yazılmaz (CLAUDE.md).</p>
+      </div>
+      <div class="kutu vurgu">
+        <h3>Derin modül</h3>
+        <pre class="kod-blok">OdemeListesi.Hazirla(
+  adaylar, acikAvanslar,
+  fiyatBul, kesintiler,
+  simdi, hazirlayan)</pre>
+        <p class="kucuk">Tek çağrının arkasında şunlar var: fiyatı olmayan günü ayırmak, IBAN'ı olmayanı atlamak, avansı aşanı atlamak, kesinti hesabı, avans mahsubu, fiyat ve hakedişi dondurmak. Çağıran bu adımların hiçbirini bilmek zorunda değildir.</p>
+      </div>
+      <div class="kutu vurgu">
+        <h3>Conway ve bağlam penceresi</h3>
+        <p class="kucuk">Conway yasasına göre sistemin yapısı onu yapan ekibin iletişim yapısını izler. Burada ekip tek kişi ve bir yardımcıdır; iletişim kanalı belgelerdir. Bu yüzden her oturum CLAUDE.md ve karar kayıtlarıyla başlar.</p>
+        <p class="kucuk">Yardımcının bağlam penceresi sınırlıdır ve oturum kapanınca teori kaybolur. Modül ne kadar dar olursa bir oturumda o kadar tam anlaşılır.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- H7-a · UML SINIF DİYAGRAMI -->
+<section class="bolum" id="uml" data-site="/Panel/Stok" data-hafta="Hafta 7 · Modülerlik" data-baslik="Sınıf diyagramı (UML)">
+  <div class="ic genis">
+    <div class="ust-etiket">Hafta 7 <span class="hafta">· UML sınıf diyagramı, koddan üretildi: <span data-model-tarihi></span></span></div>
+    <h2>Sınıf diyagramı: <span data-model-sayi="sinif"></span> tip, <span data-model-sayi="iliski"></span> ilişki</h2>
+    <p class="giris" style="max-width:none">Diyagram elle çizilmedi. <code>araclar/ModelCikar</code> derlenmiş Çekirdek kütüphanesini yansımayla okur; her özellik, sabit, yöntem ve kod açıklaması (<code>/// summary</code>) olduğu gibi gelir. Kod değişince diyagram eskimez, yeniden üretilir.</p>
+    <div data-diyagram="uml"></div>
+  </div>
+</section>
+
+<!-- H7-b · VERİTABANI DİYAGRAMI -->
+<section class="bolum serit" id="veritabani" data-site="/Panel/Stok/Partiler" data-hafta="Hafta 7 · Modülerlik" data-baslik="Veritabanı diyagramı">
+  <div class="ic genis">
+    <div class="ust-etiket">Hafta 7 <span class="hafta">· tablolar, birincil ve yabancı anahtarlar (SQLite, EF Core modelinden)</span></div>
+    <h2>Veritabanı: <span data-model-sayi="tablo"></span> tablo, <span data-model-sayi="fk"></span> yabancı anahtar</h2>
+    <div class="izgara uc" style="margin-bottom:1rem">
+      <div class="kutu"><h3>Her tablonun PK'si <code>Id</code></h3><p class="kucuk">Tamsayı, otomatik artar. Fiş no, ortak no, parti no ve sipariş no birer görüntüdür; anahtar değildir. Ortak no ve e-posta tekil indeksle korunur.</p></div>
+      <div class="kutu"><h3>Silme davranışı bir karardır</h3><p class="kucuk">Teslimat, avans ve sipariş üreticiyi ya da müşteriyi <b>Restrict</b> ile bağlar: kaydı olan silinemez (teslimat silinmez, KB-T-11). Satırlar listesine ya da siparişine <b>Cascade</b> ile bağlıdır: parça, bütünle birlikte gider.</p></div>
+      <div class="kutu vurgu"><h3>Çizince görülen: üç kısıtsız bağ</h3><p class="kucuk"><code>OdemeSatirlari.UreticiId</code>, <code>StokHareketleri.TeslimatId</code> ve <code>.SiparisId</code> bir kimlik tutar ama veritabanında FK yoktur; tutarlılığı Çekirdek'teki kurallar sağlar. Bu bilinçli bir karar olarak yazılmamıştı; diyagram çizilince fark edildi ve belirsizlik kaydına girdi. <span class="ref">B-017</span></p></div>
+    </div>
+    <div data-diyagram="er"></div>
+  </div>
+</section>
+
+<!-- 18 · DEĞİŞİKLİK TALEBİ: SATIŞ -->
+<section class="bolum serit" id="degisiklik" data-site="/Urunler" data-hafta="Hafta 7 · Modülerlik" data-baslik="Değişiklik talebi: satış">
+  <div class="ic">
+    <div class="ust-etiket">Hafta 7 <span class="hafta">· değişiklik talebi, Lehman, bilgi gizleme sınandı</span></div>
+    <h2>Müşteri geri geldi: “Fıstığı biz de satmak istiyoruz”</h2>
+    <p class="giris"><strong class="senaryo">Alım sistemi çalışmaya başlayınca müşteri, sistemin yalnızca üretici ile kooperatif arasında kaldığını söyledi; tüketiciye ve dükkânlara satış istedi.</strong> Başta kapsam dışı dediğimiz (KK-007) bir şey geri geldi.</p>
+    <div class="izgara uc">
+      <div class="kutu vurgu">
+        <h3>Önce soru: “Kimden aldıysa göstersin” mi?</h3>
+        <p class="kucuk"><strong class="senaryo">Müşteri, satılan fıstığın hangi üreticiden geldiğinin gösterilmesini önerdi.</strong> Ama kooperatif farklı üreticilerin fıstığını sınıfına göre birleştirir; tek tek üretici izlenmez. Bu yüzden üretici adı yerine <b>satış partisi</b> göstermeyi önerdik ve kabul edildi: kooperatif, sınıf, hasat yılı, parti no. Parti, personelin seçtiği stok girişlerinden oluşur; iz geriye doğru yine sürülebilir. <span class="ref">KK-040</span> <span class="ref">KB-PT-01</span></p>
+      </div>
+      <div class="kutu vurgu">
+        <h3>Toptan nasıl ayrılır?</h3>
+        <p class="kucuk">İlk çözüm 50 kg eşikti. <strong class="senaryo">Müşteri “paketlenmiş ürünler farklı olsun” deyince değişti:</strong> 250 g, 500 g, 1 kg paket herkese perakende fiyatla; 10 ve 25 kg koli yalnızca yöneticinin onayladığı firmaya toptan fiyatla. Kavrulmuş fıstık ve fıstık içi eklendi, kabuk eklenmedi. <span class="ref">KK-041</span> <span class="ref">KB-SA-03</span></p>
+      </div>
+      <div class="kutu olumlu">
+        <h3>Neye dokunulmadı?</h3>
+        <p class="kucuk">Kavrulmuş ve iç yeni teslimat türü olarak değil, stok kaleminin <b>hâli</b> olarak eklendi (<code>UrunHali</code>). Bu yüzden tartım, kalite, alım fiyatı, ödeme listesi ve raporların kuralları değişmedi; değişiklik satış ve stok modüllerinde kaldı.</p>
+      </div>
+    </div>
+    <div class="tablo-kap" style="margin-top:1.2rem">
+      <table>
+        <thead><tr><th>Eklenen</th><th>Nerede</th><th>Testteki kural</th></tr></thead>
+        <tbody>
+          <tr><td>Müşteri kaydı, firma onayı, giriş kilidi</td><td class="no">Satis/Musteri</td><td>KB-M-01…06</td></tr>
+          <tr><td>Satış partisi: aynı giriş iki partiye girmez, parti stoktan büyük olamaz</td><td class="no">Stok/Parti</td><td>KB-PT-01…03</td></tr>
+          <tr><td>Sipariş: paket, koli, stok, en eski partiden ayırma, fiyatın donması</td><td class="no">Satis/Siparis</td><td>KB-SA-01…10</td></tr>
+          <tr><td>İşleme türleri: soyma, kavurma, kırma</td><td class="no">Stok/Depo</td><td>KB-DP-03, KB-DP-05</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="kucuk soluk" style="margin-top:.8rem">Açık kalanlar kayıtlı: ödenmiş siparişin iadesi (B-014), örnek değerlerin gerçekleri (B-015), kavurmanın ayrıntıları (B-016). Ödeme havale ile yapılır; kart bilgisi alınmaz.</p>
+  </div>
+</section>
+
+<!-- KAPANIŞ -->
+<section class="bolum kapanis" id="kapanis" data-site="/" data-hafta="Kapanış" data-baslik="Açık kalanlar">
+  <div class="ic">
+    <div class="ust-etiket">Kapanış</div>
+    <h2>Bilmediğimizi biliyoruz</h2>
+    <p class="giris" style="color:var(--metin)"><strong class="senaryo">Sistemi müşteriye teslim ederken kendime şunu sordum:</strong> Doğru davrandığını koduna bakmadan gösterebiliyor muyum? Gösterebildiklerim sağda; gösteremediklerim ve müşterinin hâlâ cevaplaması gerekenler solda.</p>
+    <div class="izgara iki">
+      <div class="kutu vurgu">
+        <h3>Açık sorular</h3>
+        <ul>
+          <li>Aynı gün iki teslimat birleşir mi? <span class="ref">B-002</span></li>
+          <li>Ham fıstıkta dara kuralı farklı mı? <span class="ref">B-008</span></li>
+          <li>Kalite sınırlarının ve kesinti oranlarının gerçek değerleri <span class="ref">B-009</span> <span class="ref">B-010</span></li>
+          <li>Arayüz sözleşmesi ve problem tanımı belgesi <span class="ref">B-011</span></li>
+          <li>Ortağa teslim zorunluluğu <span class="ref">B-004 · ertelendi</span></li>
+          <li>Ödenmiş teslimatta sonradan bulunan hata, ödenmiş siparişin iadesi <span class="ref">B-013</span> <span class="ref">B-014</span></li>
+          <li>Satıştaki paket, koli ve kargo değerleri; kavurmanın ayrıntıları <span class="ref">B-015</span> <span class="ref">B-016</span></li>
+          <li>Kimlik tutan ama FK kısıtı olmayan üç sütun <span class="ref">B-017</span></li>
+          <li>Testlerin koddan bağımsızlığı <span class="ref">KK-004</span></li>
+        </ul>
+      </div>
+      <div class="kutu olumlu">
+        <h3>Kanıtlayabildiklerimiz</h3>
+        <ul>
+          <li>Her kabul kriterinin adında madde numarası geçen bir testi var.</li>
+          <li>Teslimat yalnızca tanımlı geçişlerle durum değiştirir.</li>
+          <li>Ödenen ve avans olarak verilen para, ürünün değerini rastgele işlem sıralarında da aşmıyor.</li>
+          <li>Oran ve eşik değişiklikleri koda dokunmadan yapılıyor.</li>
+          <li>Aynı fıstık iki siparişe satılamıyor: her sipariş partiden ayrılıyor, iptal edilince geri dönüyor.</li>
+        </ul>
+      </div>
+    </div>
+    <blockquote class="alinti">Kod yazmak ucuzladı; ne istediğini bilmek ve olduğunu kanıtlamak pahalılaştı.<cite>Hafta 1</cite></blockquote>
+  </div>
+</section>
+
+</main>
+<script src="sunum.js"></script>
+<script src="model.js"></script>
+<script src="diyagram.js"></script>
+</body>
+</html>

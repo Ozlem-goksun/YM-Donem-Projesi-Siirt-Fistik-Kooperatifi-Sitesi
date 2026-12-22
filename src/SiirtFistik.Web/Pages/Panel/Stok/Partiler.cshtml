@@ -1,0 +1,99 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Stok.PartilerModel
+@{
+    ViewData["Title"] = "Satış partileri";
+    var partiler = Model.Stok.Partiler.OrderByDescending(p => p.Id).ToList();
+}
+<p class="mb-1"><a asp-page="/Panel/Stok/Index">&larr; Depo stoku</a></p>
+<h1 class="h3 mb-1">Satış partileri</h1>
+<p class="text-muted mb-3">
+    Kooperatif aynı sınıftaki fıstığı birleştirir. Parti, hangi teslimat fişlerinden ve işleme kayıtlarından oluştuğunu saklar.
+    Sitede yalnızca partiye alınmış fıstık satılır; müşteri parti numarasını görür, üretici adını görmez.
+</p>
+
+<div class="row g-4">
+    <div class="col-xl-5">
+        <h2 class="h5">Yeni parti</h2>
+        <form method="get" class="d-flex gap-2 align-items-end mb-3">
+            <div>
+                <label for="kalem" class="form-label">Ürün</label>
+                <select id="kalem" name="Kalem" class="form-select" onchange="this.form.submit()">
+                    <option value="">Seçin</option>
+                    @for (var i = 0; i < StokKalemi.Hepsi.Count; i++)
+                    {
+                        <option value="@i" selected="@(Model.Kalem == i)">@StokKalemi.Hepsi[i].Ad</option>
+                    }
+                </select>
+            </div>
+            <noscript><button type="submit" class="btn btn-outline-secondary">Göster</button></noscript>
+        </form>
+
+        @if (Model.SeciliKalem is { } k)
+        {
+            if (Model.Adaylar.Count == 0)
+            {
+                <p class="text-muted">@k.Ad için partiye alınmamış stok girişi yok.</p>
+            }
+            else
+            {
+                <form method="post" asp-route-Kalem="@Model.Kalem">
+                    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th style="width:2rem"><span class="visually-hidden">Seç</span></th><th>Giriş</th><th>Kaynak</th><th class="sayi">Miktar</th></tr></thead>
+                        <tbody>
+                            @foreach (var h in Model.Adaylar)
+                            {
+                                <tr>
+                                    <td><input type="checkbox" class="form-check-input" name="Secilenler" value="@h.Id" id="h@(h.Id)" checked="@(Model.Secilenler.Count == 0 ? Model.VarsayilanSecim.Contains(h.Id) : Model.Secilenler.Contains(h.Id))" /></td>
+                                    <td><label for="h@(h.Id)">@Bicim.Zaman(h.Zaman)</label></td>
+                                    <td>
+                                        @if (h.TeslimatId is int tid)
+                                        {
+                                            <a asp-page="/Panel/Teslimatlar/Fis" asp-route-id="@tid">@h.Aciklama</a>
+                                        }
+                                        else
+                                        {
+                                            @h.Aciklama
+                                        }
+                                    </td>
+                                    <td class="sayi">@Bicim.Kg(h.Kg)</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot><tr class="fw-semibold"><td colspan="3">Hepsi</td><td class="sayi">@Bicim.Kg(Model.Adaylar.Sum(h => h.Kg))</td></tr></tfoot>
+                    </table>
+                    <p class="small">Depoda partiye alınabilecek: <strong>@Bicim.Kg(Model.Kullanilabilir)</strong>. Seçilenlerin toplamı bunu aşamaz; elle satılan ya da işlenen fıstık partiye girmez. Varsayılan olarak en eski girişler bu sınıra kadar seçilidir.</p>
+                    <p class="small text-muted">Partiye alınan teslimat artık iptal edilemez ve bu fıstık elle satış ya da işlemeye çıkamaz.</p>
+                    <button type="submit" class="btn btn-primary">Seçilenlerle parti oluştur</button>
+                </form>
+            }
+        }
+    </div>
+
+    <div class="col-xl-7">
+        <h2 class="h5">Partiler</h2>
+        @if (partiler.Count == 0)
+        {
+            <p class="text-muted">Henüz parti yok. Sitede satış yapılabilmesi için parti oluşturun.</p>
+        }
+        else
+        {
+            <table class="table table-sm table-hover align-middle">
+                <thead><tr><th>Parti</th><th>Ürün</th><th>Oluşturma</th><th class="sayi">Ağırlık</th><th class="sayi">Satılabilir kalan</th></tr></thead>
+                <tbody>
+                    @foreach (var p in partiler)
+                    {
+                        var kalan = Model.Stok.PartiKalani(p);
+                        <tr>
+                            <td><a asp-page="/Panel/Stok/Parti" asp-route-id="@p.Id">@p.No</a></td>
+                            <td>@p.Kalem.Ad</td>
+                            <td>@Bicim.Zaman(p.OlusturmaZamani) · @p.Olusturan</td>
+                            <td class="sayi">@Bicim.Kg(p.Kg)</td>
+                            <td class="sayi">@if (kalan > 0) { @Bicim.Kg(kalan) } else { <span class="etiket">Tükendi</span> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

@@ -1,0 +1,11 @@
+@* Satış bölümünün alt menüsü (KK-040) *@
+@{
+    var yol = ViewContext.RouteData.Values["page"] as string ?? "";
+    string? Secili(params string[] sayfalar) => sayfalar.Any(s => string.Equals(yol, s, StringComparison.OrdinalIgnoreCase)) ? "page" : null;
+}
+<nav class="panel-altmenu" aria-label="Satış">
+    <a asp-page="/Panel/Satis/Index" aria-current="@Secili("/Panel/Satis/Index", "/Panel/Satis/Siparis")">Siparişler</a>
+    <a asp-page="/Panel/Satis/Musteriler" aria-current="@Secili("/Panel/Satis/Musteriler")">Müşteriler</a>
+    <a asp-page="/Panel/Satis/Urunler" aria-current="@Secili("/Panel/Satis/Urunler")">Ürünler ve fiyat</a>
+    <a asp-page="/Panel/Stok/Partiler">Satış partileri</a>
+</nav>

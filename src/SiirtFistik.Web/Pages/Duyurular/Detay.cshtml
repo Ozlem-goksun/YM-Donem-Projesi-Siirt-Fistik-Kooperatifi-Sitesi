@@ -1,0 +1,19 @@
+@page "/Duyurular/{id:int}"
+@model SiirtFistik.Web.Pages.Duyurular.DetayModel
+@{
+    ViewData["Title"] = Model.Duyuru.Baslik;
+}
+<div class="sayfa-baslik">
+    <div class="container">
+        <div class="duyuru-tarih mb-1">@Bicim.Tarih(Model.Duyuru.YayinZamani)</div>
+        <h1>@Model.Duyuru.Baslik</h1>
+    </div>
+</div>
+
+<div class="container icerik">
+    @foreach (var paragraf in Model.Duyuru.Paragraflar())
+    {
+        <p style="white-space: pre-line">@paragraf</p>
+    }
+    <p class="mt-4"><a asp-page="Index">← Tüm duyurular</a></p>
+</div>

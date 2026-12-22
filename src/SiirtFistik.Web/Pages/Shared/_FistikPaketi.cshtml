@@ -1,0 +1,73 @@
+@using SiirtFistik.Cekirdek.Satis
+@using SiirtFistik.Cekirdek.Stok
+@model SatisUrunu
+@*
+    Kraft kâğıt kuruyemiş paketi çizimi (KK-042). Proje sahibinin isteğiyle Claude çizdi; gerçekçi görünsün diye
+    şeffaf pencerede proje sahibinin verdiği fıstık fotoğrafları kullanılır (çiğ: fistik-kuru, kavrulmuş: fistik-sofra).
+    Gradyan yok: kâğıt dokusu SVG gürültü filtresiyle, kenar gölgesi ve parlama düz yarı saydam şekillerle verilir.
+    Etiket bandının rengi ürünü izler (çiğ yeşil, kavrulmuş bordo, iç koyu). Logo beyaz alanda durur (bordo zemine konmaz).
+    Fıstık içinin fotoğrafı olmadığından o pakette pencere yoktur.
+*@
+@{
+    var hal = Model.Hal;
+    var tur = hal switch { UrunHali.Kavrulmus => "kavrulmus", UrunHali.Ic => "ic", _ => "cig" };
+    var ad = hal switch { UrunHali.Kavrulmus => "Kavrulmuş", UrunHali.Ic => "Fıstık içi", _ => "Çiğ kabuklu" };
+    var alt = Model.Sinif is { } s ? $"{s} SINIFI" : "AYIKLANMIŞ İÇ";
+    // Pencerede görünecek fotoğraf ve fotoğrafın fıstık dolu bölgesi (görselin kendi pikselleriyle).
+    // Pencerenin etiket üstünde ve altında kalan iki parçası ayrı bölgelerden doldurulur (fıstıklar küçük ve çok görünsün).
+    (string Yol, int Boy, string Ust, string Alt)? pencere = hal switch
+    {
+        UrunHali.Kavrulmus => ("~/img/fistik-sofra.webp", 656, "110 150 440 190", "120 205 420 140"),
+        UrunHali.Cig => ("~/img/fistik-kuru.webp", 900, "160 445 620 270", "170 560 600 200"),
+        _ => null,
+    };
+    var id = "pk" + Guid.NewGuid().ToString("N")[..8]; // sayfada birden çok paket var; filtre kimlikleri çakışmasın
+}
+<svg class="paket-cizim paket-@tur" viewBox="0 0 200 262" role="img" aria-label="@ad Siirt fıstığı paketi@(Model.Sinif is { } s2 ? $", {s2} sınıfı" : "")">
+    <defs>
+        <filter id="@(id)d" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="7" result="g" />
+            <feColorMatrix in="g" type="matrix" values="0 0 0 0 0.35  0 0 0 0 0.24  0 0 0 0 0.12  0 0 0 0.9 -0.32" result="n" />
+            <feComposite in="n" in2="SourceGraphic" operator="in" result="nk" />
+            <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="nk" /></feMerge>
+        </filter>
+        <pattern id="@(id)c" width="3" height="20" patternUnits="userSpaceOnUse">
+            <rect class="pk-kivrim" width="1" height="20" />
+        </pattern>
+        <clipPath id="@(id)p"><rect x="40" y="58" width="120" height="152" rx="9" /></clipPath>
+    </defs>
+
+    <ellipse class="pk-zemin-golge" cx="100" cy="252" rx="76" ry="5" />
+    <path class="pk-govde" filter="url(#@(id)d)"
+          d="M31 12 H169 L171 36 Q179 120 177 238 Q177 248 166 248 H34 Q23 248 23 238 Q21 120 29 36 Z" />
+    <rect x="31" y="14" width="138" height="18" fill="url(#@(id)c)" />
+    <path class="pk-cizgi" d="M30 36 H170 M30 41.5 H170" />
+    <path class="pk-centik" d="M29 30 l6 3 l-6 3 Z M171 30 l-6 3 l6 3 Z" />
+    <path class="pk-kenar" d="M29 36 Q21 120 23 238 Q23 246 30 247 Q27 160 34 40 Z" />
+    <path class="pk-kenar" d="M171 36 Q179 120 177 238 Q177 246 170 247 Q173 160 166 40 Z" />
+    <path class="pk-cizgi" d="M26 232 Q100 242 174 232" />
+
+    @if (pencere is { } p)
+    {
+        <g clip-path="url(#@(id)p)">
+            <rect class="pk-pencere-zemin" x="40" y="58" width="120" height="152" />
+            <svg x="40" y="58" width="120" height="54" viewBox="@p.Ust" preserveAspectRatio="xMidYMid slice">
+                <image href="@Url.Content(p.Yol)" width="@p.Boy" height="@p.Boy" />
+            </svg>
+            <svg x="40" y="172" width="120" height="38" viewBox="@p.Alt" preserveAspectRatio="xMidYMid slice">
+                <image href="@Url.Content(p.Yol)" width="@p.Boy" height="@p.Boy" />
+            </svg>
+            <path class="pk-parlama" d="M40 58 H74 L40 124 Z" />
+            <path class="pk-parlama" d="M146 58 H153 L111 210 H104 Z" />
+        </g>
+        <rect class="pk-pencere-cerceve" x="40" y="58" width="120" height="152" rx="9" />
+    }
+
+    <rect class="pk-bant" x="33" y="110" width="134" height="72" />
+    <text class="pk-bant-yazi" x="100" y="121.5" text-anchor="middle">SİİRT FISTIĞI KOOPERATİFİ</text>
+    <rect class="pk-etiket" x="39" y="126" width="122" height="40" rx="2" />
+    <image href="@Url.Content("~/img/logo-256.webp")" x="43" y="128" width="36" height="36" />
+    <text class="pk-ad" x="84" y="145">@ad</text>
+    <text class="pk-sinif" x="84" y="157">@alt</text>
+    <text class="pk-bant-yazi" x="100" y="176.5" text-anchor="middle">KOOPERATİF ÜRÜNÜ</text>
+</svg>

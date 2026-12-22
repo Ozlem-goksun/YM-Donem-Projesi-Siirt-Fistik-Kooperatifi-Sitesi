@@ -1,0 +1,135 @@
+@page
+@model SiirtFistik.Web.Pages.Siparislerim.VerModel
+@{
+    ViewData["Title"] = "Sipariş ver";
+    var a = Model.Ayarlar;
+    var toptanAlabilir = Model.Musteri.ToptanAlabilirMi;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<partial name="_MusteriBaslik" model="Model.Musteri" />
+
+<div class="container pb-5">
+    <h2 class="hesabim-bolum">Sipariş ver</h2>
+    <p>
+        Her üründen istediğiniz paketin adedini yazın.
+        @if (toptanAlabilir)
+        {
+            <span>Firmanız onaylı: kolileri (@string.Join(", ", a.Koliler.Select(a.PaketAdi))) toptan fiyattan alabilirsiniz.</span>
+        }
+        else if (Model.Musteri.Tur == MusteriTuru.Firma)
+        {
+            <span>Firma bilgileriniz onaylanınca toptan koliler de açılır; o zamana kadar perakende paketlerden alabilirsiniz.</span>
+        }
+    </p>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+    }
+
+    @if (Model.Urunler.Count == 0)
+    {
+        <p class="text-muted">Şu an satışta ürün yok. Kısa süre sonra yeniden bakın.</p>
+    }
+    else
+    {
+        <form method="post" id="siparisFormu" novalidate data-kargo="@a.KargoUcretiTl.ToString(inv)">
+            @foreach (var g in Model.Urunler.GroupBy(x => x.Urun.Grup))
+            {
+                <h3 class="siparis-grup">@g.Key</h3>
+                @foreach (var (u, satilabilir) in g)
+                {
+                    var stokta = satilabilir >= a.Paketler.Min();
+                    var secili = Model.SeciliUrun == u.Id;
+                    var urunAlani = Siparis.UrunAlani(u.Id);
+                    <div class="siparis-urun @(secili ? "secili" : "")" id="u@(u.Id)">
+                        <div class="siparis-urun-bas">
+                            @if (u.GrupSirasi != 3) { <span class="siparis-urun-paket" aria-hidden="true"><partial name="_FistikPaketi" model="u" /></span> }
+                            <strong>@u.Ad</strong>
+                            <span class="small text-muted">@(stokta ? $"Stokta {Bicim.Kg(satilabilir)}" : "Tükendi") · @Bicim.Fiyat(u.PerakendeTlKg) ₺/kg</span>
+                        </div>
+                        @if (stokta)
+                        {
+                            var ilk = true;
+                            <div class="siparis-paketler">
+                                @foreach (var p in a.Paketler.Concat(toptanAlabilir ? a.Koliler : []))
+                                {
+                                    var koli = a.KoliMi(p);
+                                    var ad = $"Adet[{SiirtFistik.Web.Pages.Siparislerim.VerModel.Anahtar(u.Id, p)}]";
+                                    var id = $"a{u.Id}-{p * 1000:0}";
+                                    var fiyat = u.PaketFiyati(p, koli);
+                                    <div class="siparis-paket @(koli ? "koli" : "")">
+                                        <label for="@id">
+                                            <span class="paket-ad">@a.PaketAdi(p)</span>
+                                            <span class="paket-fiyat">@Bicim.Tl(fiyat)</span>
+                                        </label>
+                                        <input type="number" inputmode="numeric" min="0" max="@Siparis.AzamiAdet" step="1" class="form-control adet"
+                                               id="@id" name="@ad" value="@Model.GirilenAdet(u.Id, p)" placeholder="0"
+                                               data-fiyat="@fiyat.ToString(inv)" data-kg="@((p).ToString(inv))"
+                                               aria-label="@u.Ad, @a.PaketAdi(p), adet" autofocus="@(secili && ilk)" />
+                                        @Html.ValidationMessage(ad, null, new { @class = "text-danger small" })
+                                    </div>
+                                    ilk = false;
+                                }
+                            </div>
+                        }
+                        @Html.ValidationMessage(urunAlani, null, new { @class = "text-danger small d-block mt-1" })
+                    </div>
+                }
+            }
+
+            <div class="row g-4 mt-2">
+                <div class="col-lg-6">
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6 mb-1">Teslim şekli</legend>
+                        <div class="form-check">
+                            <input type="radio" class="form-check-input" id="teslim-kargo" name="Teslim" value="Kargo" checked="@(Model.Teslim == TeslimSekli.Kargo)" />
+                            <label class="form-check-label" for="teslim-kargo">Kargoyla adresime (@Bicim.Tl(a.KargoUcretiTl))</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="radio" class="form-check-input" id="teslim-gelal" name="Teslim" value="GelAl" checked="@(Model.Teslim == TeslimSekli.GelAl)" />
+                            <label class="form-check-label" for="teslim-gelal">Alım noktasından kendim alırım (ücretsiz)</label>
+                        </div>
+                        <span asp-validation-for="Teslim" class="text-danger small"></span>
+                    </fieldset>
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="AliciAdi" class="form-label"></label>
+                            <input asp-for="AliciAdi" class="form-control" maxlength="100" autocomplete="name" />
+                            <span asp-validation-for="AliciAdi" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="Telefon" class="form-label"></label>
+                            <input asp-for="Telefon" type="tel" class="form-control" autocomplete="tel" />
+                            <span asp-validation-for="Telefon" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3 adres-alani">
+                        <label asp-for="Adres" class="form-label"></label>
+                        <textarea asp-for="Adres" class="form-control" rows="3" maxlength="300" autocomplete="street-address"></textarea>
+                        <span asp-validation-for="Adres" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Not" class="form-label"></label> <span class="text-muted small">(isteğe bağlı)</span>
+                        <textarea asp-for="Not" class="form-control" rows="2" maxlength="300"></textarea>
+                        <span asp-validation-for="Not" class="text-danger small"></span>
+                    </div>
+                </div>
+                <div class="col-lg-5 offset-lg-1">
+                    <div class="siparis-ozet" aria-live="polite">
+                        <div class="d-flex justify-content-between"><span>Toplam ağırlık</span><span id="ozetKg">0 kg</span></div>
+                        <div class="d-flex justify-content-between"><span>Ürünler</span><span id="ozetAra">0,00 ₺</span></div>
+                        <div class="d-flex justify-content-between"><span>Kargo</span><span id="ozetKargo">0,00 ₺</span></div>
+                        <div class="d-flex justify-content-between fw-semibold siparis-ozet-toplam"><span>Toplam</span><span id="ozetToplam">0,00 ₺</span></div>
+                        <p class="small text-muted mt-2 mb-3">Tutar sipariş anında kesinleşir. Ödemeyi siparişten sonra havale/EFT ile yaparsınız; kart bilgisi istenmez.</p>
+                        <button type="submit" class="btn btn-primary w-100">Siparişi ver</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/siparis.js" asp-append-version="true"></script>
+}

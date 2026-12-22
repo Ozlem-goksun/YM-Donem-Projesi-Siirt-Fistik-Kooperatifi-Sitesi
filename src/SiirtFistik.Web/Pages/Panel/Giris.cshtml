@@ -1,0 +1,136 @@
+@page
+@model GirisModel
+@{
+    var sekme = Model.Sekme;
+    ViewData["Title"] = sekme switch
+    {
+        GirisSekmesi.Yonetici => "Yönetici girişi",
+        GirisSekmesi.Personel => "Personel girişi",
+        GirisSekmesi.Uretici => "Üretici girişi",
+        _ => "Müşteri girişi",
+    };
+    string? Secili(GirisSekmesi s) => sekme == s ? "page" : null;
+}
+<div class="giris-kutu">
+    @* Ana görünüm: müşteri ve üretici. Personel ve yönetici "Personel girişi" bağlantısının arkasında (KK-040). *@
+    <nav class="giris-sekmeler" aria-label="Giriş türü">
+        @if (Model.PersonelGorunumu)
+        {
+            <a asp-page="/Panel/Giris" asp-route-rol="Personel" asp-route-ReturnUrl="@Model.ReturnUrl" aria-current="@Secili(GirisSekmesi.Personel)">Personel</a>
+            <a asp-page="/Panel/Giris" asp-route-rol="Yonetici" asp-route-ReturnUrl="@Model.ReturnUrl" aria-current="@Secili(GirisSekmesi.Yonetici)">Yönetici</a>
+        }
+        else
+        {
+            <a asp-page="/Panel/Giris" asp-route-rol="Musteri" asp-route-ReturnUrl="@Model.ReturnUrl" aria-current="@Secili(GirisSekmesi.Musteri)">Müşteri</a>
+            <a asp-page="/Panel/Giris" asp-route-rol="Uretici" asp-route-ReturnUrl="@Model.ReturnUrl" aria-current="@Secili(GirisSekmesi.Uretici)">Üretici</a>
+        }
+    </nav>
+    <h1 class="giris-baslik">@ViewData["Title"]</h1>
+
+    @if (sekme == GirisSekmesi.Musteri)
+    {
+        <p class="giris-aciklama">Siparişlerinizi verin ve durumunu izleyin.</p>
+        <form method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <input type="hidden" name="rol" value="Musteri" />
+            <div class="mb-3">
+                <label asp-for="Musteri.Eposta" class="form-label"></label>
+                <input asp-for="Musteri.Eposta" type="email" class="form-control" autocomplete="username" />
+                <span asp-validation-for="Musteri.Eposta" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Musteri.Parola" class="form-label"></label>
+                <input asp-for="Musteri.Parola" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Musteri.Parola" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Giriş yap</button>
+        </form>
+        <div class="giris-ilk">
+            <strong>Hesabınız yok mu?</strong>
+            <a asp-page="/Kayit" asp-route-ReturnUrl="@Model.ReturnUrl">Kayıt olun</a>; birkaç dakika sürer.
+            Dükkân ya da şirket olarak kaydolursanız yönetim onayından sonra toptan fiyattan alabilirsiniz.
+        </div>
+    }
+    else if (sekme == GirisSekmesi.Uretici)
+    {
+        <p class="giris-aciklama">Teslimatlarınızı, hakedişinizi, kesintileri ve ödemelerinizi görün.</p>
+        @* Ortak numarası alanı yalnızca "Ortağım" seçiliyken görünür (CSS :has); tarayıcı desteklemezse hep görünür. *@
+        <form method="post" class="giris-uretici" novalidate>
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <input type="hidden" name="rol" value="Uretici" />
+            <fieldset class="mb-3">
+                <legend class="form-label fs-6 mb-1">Kooperatife ortak mısınız?</legend>
+                <div class="form-check form-check-inline">
+                    <input type="radio" class="form-check-input" id="ortak-evet" name="Uretici.OrtakMi" value="true" checked="@(Model.Uretici.OrtakMi == true)" />
+                    <label class="form-check-label" for="ortak-evet">Ortağım</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input type="radio" class="form-check-input" id="ortak-hayir" name="Uretici.OrtakMi" value="false" checked="@(Model.Uretici.OrtakMi == false)" />
+                    <label class="form-check-label" for="ortak-hayir">Ortak değilim</label>
+                </div>
+                <div><span asp-validation-for="Uretici.OrtakMi" class="text-danger small"></span></div>
+            </fieldset>
+            <div class="mb-3">
+                <label asp-for="Uretici.TcKimlikNo" class="form-label"></label>
+                <input asp-for="Uretici.TcKimlikNo" class="form-control" inputmode="numeric" maxlength="11" autocomplete="username" />
+                <span asp-validation-for="Uretici.TcKimlikNo" class="text-danger small"></span>
+            </div>
+            <div class="mb-3 ortak-no-alani">
+                <label asp-for="Uretici.OrtakNo" class="form-label"></label>
+                <input asp-for="Uretici.OrtakNo" class="form-control" inputmode="numeric" maxlength="20" aria-describedby="ortakNoYardim" />
+                <div id="ortakNoYardim" class="form-text">Ortaklığa kabul edildiğinizde yönetim size verdiği numara.</div>
+                <span asp-validation-for="Uretici.OrtakNo" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Uretici.Parola" class="form-label"></label>
+                <input asp-for="Uretici.Parola" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Uretici.Parola" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Giriş yap</button>
+        </form>
+        <div class="giris-ilk">
+            <strong>İlk kez mi giriyorsunuz?</strong>
+            Kooperatif kantarından ya da bürosundan bir <strong>giriş kodu</strong> alın, sonra
+            <a asp-page="/Hesabim/IlkGiris">bu kodla parolanızı belirleyin</a>.
+            Parolanızı unuttuysanız da yeni kod isteyin.
+        </div>
+    }
+    else
+    {
+        var yonetici = sekme == GirisSekmesi.Yonetici;
+        <p class="giris-aciklama">
+            @(yonetici
+                ? "Personel hesaplarını yöneten, fiyatı giren ve ödeme listelerini onaylayan kooperatif yöneticisi içindir."
+                : "Tartım, kalite, teslimat, üretici ve duyuru işleri için kooperatif personeli girişidir.")
+        </p>
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <input type="hidden" name="rol" value="@sekme" />
+            <div class="mb-3">
+                <label asp-for="Girdi.KullaniciAdi" class="form-label"></label>
+                <input asp-for="Girdi.KullaniciAdi" class="form-control" autofocus autocomplete="username" />
+                <span asp-validation-for="Girdi.KullaniciAdi" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Girdi.Parola" class="form-label"></label>
+                <input asp-for="Girdi.Parola" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Girdi.Parola" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">@(yonetici ? "Yönetici olarak giriş yap" : "Giriş yap")</button>
+        </form>
+    }
+    <p class="giris-gecis">
+        @if (Model.PersonelGorunumu)
+        {
+            <a asp-page="/Panel/Giris" asp-route-rol="Musteri">&larr; Müşteri ve üretici girişi</a>
+        }
+        else
+        {
+            <a asp-page="/Panel/Giris" asp-route-rol="Personel">Personel girişi</a>
+        }
+    </p>
+    <p class="giris-donus"><a href="/">Ana sayfaya dönün</a></p>
+</div>

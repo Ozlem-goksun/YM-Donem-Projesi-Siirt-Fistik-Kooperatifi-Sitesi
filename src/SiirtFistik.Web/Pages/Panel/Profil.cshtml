@@ -1,0 +1,65 @@
+@page
+@model ProfilModel
+@{
+    ViewData["Title"] = "Profil";
+    var h = Model.Hesap;
+}
+<h1 class="h3 mb-3">Profil</h1>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <h2 class="h5">Hesap bilgileri</h2>
+        <table class="table table-sm mb-4">
+            <tr><th class="w-50">Kullanıcı adı</th><td>@h.KullaniciAdi</td></tr>
+            <tr><th>Rol</th><td><span class="etiket">@Bicim.Rol(h.Rol)</span></td></tr>
+            <tr><th>Hesap açılış tarihi</th><td>@Bicim.Tarih(h.KayitZamani)</td></tr>
+            <tr><th>Kaydettiği tartım</th><td>@Model.ToplamTartim</td></tr>
+        </table>
+        <p class="small text-muted">Kullanıcı adı değiştirilemez; kayıtlarda "kaydeden personel" olarak saklanır.</p>
+
+        <h2 class="h5 mt-4">Ad soyad</h2>
+        <form method="post" asp-page-handler="AdSoyad" class="mb-4">
+            <div class="mb-3">
+                <label class="form-label" for="AdSoyad">Ad soyad</label>
+                <input class="form-control" id="AdSoyad" name="AdSoyad" value="@Model.AdSoyad" maxlength="@PersonelKurallari.AdSoyadAzamiUzunluk" autocomplete="name" />
+                <span asp-validation-for="AdSoyad" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-outline-secondary">Adı kaydet</button>
+        </form>
+
+        <h2 class="h5 mt-4">Parola değiştir</h2>
+        <form method="post" asp-page-handler="Parola">
+            @* Kullanıcı adı alanı tarayıcının parola yöneticisi doğru hesabı eşleştirsin diye *@
+            <input type="text" name="kullanici" value="@h.KullaniciAdi" autocomplete="username" hidden />
+            <div class="mb-3">
+                <label class="form-label" for="Parola_Mevcut">Mevcut parola</label>
+                <input class="form-control" id="Parola_Mevcut" name="Parola.Mevcut" type="password" autocomplete="current-password" />
+                <span asp-validation-for="Parola.Mevcut" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="Parola_Yeni">Yeni parola (en az @PersonelKurallari.AsgariParolaUzunlugu karakter)</label>
+                <input class="form-control" id="Parola_Yeni" name="Parola.Yeni" type="password" autocomplete="new-password" />
+                <span asp-validation-for="Parola.Yeni" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="Parola_YeniTekrar">Yeni parola (tekrar)</label>
+                <input class="form-control" id="Parola_YeniTekrar" name="Parola.YeniTekrar" type="password" autocomplete="new-password" />
+                <span asp-validation-for="Parola.YeniTekrar" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Parolayı değiştir</button>
+        </form>
+    </div>
+
+    <div class="col-lg-7">
+        <h2 class="h5">Son kaydettiğim tartımlar</h2>
+        @if (Model.SonTartimlar.Count == 0)
+        {
+            <p class="text-muted">Henüz kaydettiğiniz tartım yok.</p>
+        }
+        else
+        {
+            <p class="small text-muted">En yeni @ProfilModel.SonTartimSayisi tartım. Tamamı için <a asp-page="/Panel/Teslimatlar/Index">Teslimatlar</a> sayfasına bakın.</p>
+            <partial name="/Pages/Panel/Teslimatlar/_TeslimatTablosu.cshtml" model="Model.SonTartimlar" />
+        }
+    </div>
+</div>

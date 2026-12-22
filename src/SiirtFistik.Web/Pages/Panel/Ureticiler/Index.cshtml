@@ -1,0 +1,91 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Ureticiler.IndexModel
+@{
+    ViewData["Title"] = "Üreticiler";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 m-0">Üreticiler</h1>
+    <a asp-page="Kaydet" class="btn btn-primary">+ Yeni üretici</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-lg-5">
+        <input asp-for="Ara" class="form-control" placeholder="Ad soyad, T.C. kimlik no veya ortak no" aria-label="Ara" />
+    </div>
+    <div class="col-sm-4 col-lg-3">
+        <select asp-for="Tur" class="form-select" aria-label="Ortaklık">
+            <option value="">Ortaklık: hepsi</option>
+            <option value="ortak">Yalnızca ortaklar</option>
+            <option value="ortakdisi">Yalnızca ortak olmayanlar</option>
+            <option value="eskiortak">Ortaklıktan çıkanlar</option>
+        </select>
+    </div>
+    <div class="col-sm-4 col-lg-2">
+        @* Üretici hesabı (KB-UG-03, KB-UG-05) *@
+        <select asp-for="Hesap" class="form-select" aria-label="Hesap">
+            <option value="">Hesap: hepsi</option>
+            <option value="yok">Hesap yok</option>
+            <option value="kod">Kod verildi</option>
+            <option value="acik">Hesap açık</option>
+            <option value="kilitli">Kilitli</option>
+        </select>
+    </div>
+    <div class="col-sm-4 col-lg-2"><button class="btn btn-outline-secondary w-100">Ara</button></div>
+</form>
+
+@if (Model.Liste.Count == 0)
+{
+    <p class="text-muted">Kayıt bulunamadı.</p>
+}
+else
+{
+    <table class="table table-hover table-sm align-middle">
+        <thead>
+            <tr><th>Ad soyad</th><th>T.C. kimlik no</th><th>Durum</th><th>Hesap</th><th>Köy / mahalle</th><th>Telefon</th><th>IBAN</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Model.Liste)
+            {
+                var hesap = u.HesapDurumu(Model.Simdi);
+                <tr>
+                    <td><a asp-page="Detay" asp-route-id="@u.Id">@u.AdSoyad</a></td>
+                    <td>@u.TcKimlikNo</td>
+                    <td>
+                        @if (u.OrtakMi)
+                        {
+                            <span class="etiket">Ortak · @u.OrtakNo</span>
+                        }
+                        else if (u.EskiOrtakNo is not null)
+                        {
+                            <span class="etiket">Eski ortak · @u.EskiOrtakNo</span>
+                        }
+                        else
+                        {
+                            <span class="etiket">Ortak değil</span>
+                        }
+                    </td>
+                    <td>
+                        @if (u.KilitliMi(Model.Simdi))
+                        {
+                            <span class="small text-danger">Kilitli</span>
+                        }
+                        else if (hesap == UreticiHesapDurumu.Etkin)
+                        {
+                            <span class="badge text-bg-success">Açık</span>
+                        }
+                        else
+                        {
+                            <span class="small @(hesap == UreticiHesapDurumu.Yok ? "text-muted" : "")">@Bicim.HesapDurumuKisa(hesap)</span>
+                        }
+                    </td>
+                    <td>@u.Koy</td>
+                    <td>@u.Telefon</td>
+                    <td>@if (u.Iban is null) { <span class="etiket">IBAN yok</span> } else { <span class="small font-monospace">@Bicim.Iban(u.Iban)</span> }</td>
+                    <td class="text-end">
+                        <a asp-page="/Panel/Teslimatlar/Yeni" asp-route-ureticiId="@u.Id" class="btn btn-sm btn-outline-secondary">Tartım</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

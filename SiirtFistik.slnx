@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SiirtFistik.Cekirdek/SiirtFistik.Cekirdek.csproj" />
+    <Project Path="src/SiirtFistik.Web/SiirtFistik.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SiirtFistik.Testler/SiirtFistik.Testler.csproj" />
+  </Folder>
+</Solution>

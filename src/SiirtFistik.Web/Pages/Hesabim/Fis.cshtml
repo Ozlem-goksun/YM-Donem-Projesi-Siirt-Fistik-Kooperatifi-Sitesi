@@ -1,0 +1,13 @@
+@page "{id:int}"
+@model SiirtFistik.Web.Pages.Hesabim.FisModel
+@{
+    ViewData["Title"] = "Fiş " + Model.Gorunum.Teslimat.FisNo;
+}
+<partial name="_HesabimBaslik" model="Model.Gorunum.Teslimat.Uretici" />
+<div class="container pb-5">
+    <partial name="_FisGovdesi" model="Model.Gorunum" />
+    <div class="no-print d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Yazdır</button>
+        <a asp-page="/Hesabim/Index" class="btn btn-link">Teslimatlarıma dön</a>
+    </div>
+</div>

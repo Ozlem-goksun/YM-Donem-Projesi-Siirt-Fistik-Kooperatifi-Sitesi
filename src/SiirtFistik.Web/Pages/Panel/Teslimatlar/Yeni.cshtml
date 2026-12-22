@@ -1,0 +1,101 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Teslimatlar.YeniModel
+@{
+    ViewData["Title"] = "Yeni tartım";
+}
+<h1 class="h3 mb-3">Yeni tartım</h1>
+
+@if (Model.Ureticiler.Count == 0)
+{
+    <div class="alert alert-warning">
+        Henüz kayıtlı üretici yok. Önce <a asp-page="/Panel/Ureticiler/Kaydet">üretici ekleyin</a>.
+    </div>
+}
+else
+{
+    <form method="post" class="col-lg-8">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="mb-3">
+            <label asp-for="Girdi.UreticiId" class="form-label"></label>
+            <select asp-for="Girdi.UreticiId" asp-items="Model.Ureticiler" class="form-select">
+                <option value="">— Üretici seçin —</option>
+            </select>
+            <span asp-validation-for="Girdi.UreticiId" class="text-danger small"></span>
+            <div class="form-text">Listede yoksa <a asp-page="/Panel/Ureticiler/Kaydet">yeni üretici ekleyin</a>.</div>
+        </div>
+
+        @* Ürün türü zorunlu, önceden seçili gelmez (KK-029, KB-T-15) *@
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6 mb-1">Ürün türü</legend>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" asp-for="Girdi.UrunTuru" value="@UrunTuru.Ham" id="turHam" />
+                <label class="form-check-label" for="turHam">Ham (yaş) fıstık</label>
+            </div>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" asp-for="Girdi.UrunTuru" value="@UrunTuru.Kuru" id="turKuru" />
+                <label class="form-check-label" for="turKuru">Kuru fıstık</label>
+            </div>
+            <div><span asp-validation-for="Girdi.UrunTuru" class="text-danger small"></span></div>
+        </fieldset>
+
+        <div class="row">
+            <div class="col-sm-7 mb-3">
+                <label asp-for="Girdi.TartimZamani" class="form-label"></label>
+                <input asp-for="Girdi.TartimZamani" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" />
+                <span asp-validation-for="Girdi.TartimZamani" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-5 mb-3">
+                <label asp-for="Girdi.SiraNo" class="form-label"></label>
+                <input asp-for="Girdi.SiraNo" type="number" min="1" class="form-control" />
+                <span asp-validation-for="Girdi.SiraNo" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-4 mb-3">
+                <label asp-for="Girdi.BrutKg" class="form-label"></label>
+                <input asp-for="Girdi.BrutKg" class="form-control sayi" inputmode="decimal" autocomplete="off" />
+                <span asp-validation-for="Girdi.BrutKg" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-4 mb-3">
+                <label asp-for="Girdi.DaraKg" class="form-label"></label>
+                <input asp-for="Girdi.DaraKg" class="form-control sayi" inputmode="decimal" autocomplete="off" />
+                <span asp-validation-for="Girdi.DaraKg" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-4 mb-3">
+                <label class="form-label">Net (kg)</label>
+                <output id="net" class="form-control sayi bg-light">—</output>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Girdi.Not" class="form-label"></label>
+            <textarea asp-for="Girdi.Not" class="form-control" rows="2" maxlength="500"></textarea>
+            <span asp-validation-for="Girdi.Not" class="text-danger small"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Kaydet ve fişi göster</button>
+    </form>
+}
+
+@section Scripts {
+    <script>
+        // Yalnızca ekranda önizleme; asıl hesap sunucuda yapılır.
+        (function () {
+            const brut = document.getElementById('Girdi_BrutKg');
+            const dara = document.getElementById('Girdi_DaraKg');
+            const net = document.getElementById('net');
+            if (!brut) return;
+            const oku = s => /^\s*\d+([.,]\d+)?\s*$/.test(s) ? parseFloat(s.replace(',', '.')) : NaN;
+            function guncelle() {
+                const b = oku(brut.value), d = oku(dara.value);
+                net.textContent = (isNaN(b) || isNaN(d)) ? '—'
+                    : (b - d).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+            }
+            brut.addEventListener('input', guncelle);
+            dara.addEventListener('input', guncelle);
+            guncelle();
+        })();
+    </script>
+}

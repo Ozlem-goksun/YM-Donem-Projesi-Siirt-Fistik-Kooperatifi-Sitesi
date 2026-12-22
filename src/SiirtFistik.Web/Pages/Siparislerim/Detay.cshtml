@@ -1,0 +1,109 @@
+@page "{id:int}"
+@model SiirtFistik.Web.Pages.Siparislerim.DetayModel
+@{
+    var s = Model.Siparis;
+    var a = Model.Ayarlar;
+    ViewData["Title"] = $"Sipariş {s.No}";
+}
+<partial name="_MusteriBaslik" model="Model.Musteri" />
+
+<div class="container pb-5">
+    @if (TempData["Bilgi"] is string bilgi)
+    {
+        <div class="alert alert-success">@bilgi</div>
+    }
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+    }
+
+    <p class="mb-1"><a asp-page="/Siparislerim/Index">&larr; Siparişlerim</a></p>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <h2 class="hesabim-bolum mb-0">Sipariş @s.No</h2>
+        <partial name="_SiparisDurumu" model="s.Durum" />
+    </div>
+    <p class="text-muted">@Bicim.Zaman(s.Zaman) · @(s.ToptanMi ? "Toptan koli içerir" : "Perakende") · @Bicim.TeslimSekli(s.TeslimSekli)</p>
+
+    <div class="row g-5">
+        <div class="col-lg-7">
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Ürün</th><th class="sayi">Adet</th><th class="sayi">Paket fiyatı</th><th class="sayi">Tutar</th></tr></thead>
+                    <tbody>
+                        @foreach (var x in s.Satirlar)
+                        {
+                            <tr>
+                                <td>
+                                    @x.UrunAdi
+                                    @* KK-040: paket üzerindeki kaynak bilgisi. Üretici adı gösterilmez. *@
+                                    <div class="small text-muted">
+                                        Siirt Fıstığı Kooperatifi ·
+                                        @string.Join(", ", x.Tahsisler.Select(t => $"parti {t.Parti.No} ({t.Parti.HasatYili} hasadı)"))
+                                    </div>
+                                </td>
+                                <td class="sayi">@x.Adet × @x.PaketAdi<div class="small text-muted">@Bicim.Kg(x.Kg)</div></td>
+                                <td class="sayi">@Bicim.Tl(x.PaketFiyatiTl)<div class="small text-muted">@Bicim.Fiyat(x.BirimFiyatTlKg) ₺/kg</div></td>
+                                <td class="sayi">@Bicim.Tl(x.TutarTl)</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr><td colspan="3">Ürünler</td><td class="sayi">@Bicim.Tl(s.AraToplamTl)</td></tr>
+                        <tr><td colspan="3">Kargo</td><td class="sayi">@Bicim.Tl(s.KargoUcretiTl)</td></tr>
+                        <tr class="fw-semibold"><td colspan="3">Toplam</td><td class="sayi">@Bicim.Tl(s.ToplamTl)</td></tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <h3 class="h6 mt-4">Teslim</h3>
+            <p class="mb-1">@s.AliciAdi · @s.Telefon</p>
+            @if (s.Adres is not null)
+            {
+                <p style="white-space: pre-line">@s.Adres</p>
+            }
+            else
+            {
+                <p>Alım noktasından teslim. Adres ve çalışma saatleri <a asp-page="/AlimNoktasi">iletişim sayfasında</a>.</p>
+            }
+            @if (s.Not is not null)
+            {
+                <p class="small text-muted">Notunuz: @s.Not</p>
+            }
+        </div>
+
+        <div class="col-lg-5">
+            @if (s.Durum == SiparisDurumu.OdemeBekleniyor)
+            {
+                <div class="odeme-bilgisi mb-3">
+                    <h3 class="h6">Ödeme: havale / EFT</h3>
+                    <dl class="row small mb-2">
+                        <dt class="col-4">Alıcı</dt><dd class="col-8">@a.HavaleAlicisi</dd>
+                        <dt class="col-4">IBAN</dt><dd class="col-8 font-monospace">@a.HavaleIban</dd>
+                        <dt class="col-4">Tutar</dt><dd class="col-8 fw-semibold">@Bicim.Tl(s.ToplamTl)</dd>
+                        <dt class="col-4">Açıklama</dt><dd class="col-8 font-monospace">@s.No</dd>
+                    </dl>
+                    <p class="small mb-0">Hesap bilgileri örnektir. Ödeme hesaba geçince kooperatif onaylar; siparişiniz o zaman hazırlanır.</p>
+                </div>
+                <form method="post" asp-page-handler="Iptal" asp-route-id="@s.Id">
+                    <button type="submit" class="btn btn-outline-secondary" onclick="return confirm('Sipariş iptal edilsin mi?')">Siparişi iptal et</button>
+                </form>
+            }
+
+            <h3 class="h6 mt-4">Geçmiş</h3>
+            <ul class="list-unstyled small">
+                <li>@Bicim.Zaman(s.Zaman) · sipariş verildi</li>
+                @if (s.OdemeOnayZamani is { } oz) { <li>@Bicim.Zaman(oz) · ödeme alındı, hazırlanıyor</li> }
+                @if (s.GonderimZamani is { } gz)
+                {
+                    <li>@Bicim.Zaman(gz) · @(s.TeslimSekli == TeslimSekli.Kargo ? "kargoya verildi" : "teslime hazır, alım noktasından alabilirsiniz")@(s.KargoTakipNo is null ? "" : $" · takip no {s.KargoTakipNo}")</li>
+                }
+                @if (s.TeslimZamani is { } tz) { <li>@Bicim.Zaman(tz) · teslim edildi</li> }
+                @if (s.IptalZamani is { } iz) { <li>@Bicim.Zaman(iz) · iptal edildi · @s.IptalGerekcesi</li> }
+            </ul>
+            @if (s.Durum is not (SiparisDurumu.OdemeBekleniyor or SiparisDurumu.Iptal or SiparisDurumu.TeslimEdildi))
+            {
+                <p class="small text-muted">Ödemesi alınmış siparişte değişiklik için kooperatifi arayın.</p>
+            }
+        </div>
+    </div>
+</div>

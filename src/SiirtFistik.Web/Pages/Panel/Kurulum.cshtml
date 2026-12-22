@@ -1,0 +1,15 @@
+@page
+@model KurulumModel
+@{
+    ViewData["Title"] = "İlk kurulum";
+    ViewData["YanBaslik"] = "İlk kurulum";
+}
+<div class="giris-kutu giris-kutu-genis">
+    <h1 class="giris-baslik">İlk kurulum</h1>
+    <p class="giris-aciklama">Sistemde henüz hesap yok. İlk hesap yönetici olur; diğer personeli bu hesapla eklersiniz.</p>
+    <form method="post">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <partial name="/Pages/Panel/Personel/_PersonelForm.cshtml" model="Model.Girdi" />
+        <button type="submit" class="btn btn-primary">Yönetici hesabını oluştur</button>
+    </form>
+</div>

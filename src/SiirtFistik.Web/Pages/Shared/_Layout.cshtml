@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Siirt Fıstığı Kooperatifi</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="~/img/logo-32.png" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/img/logo-180.png" asp-append-version="true" />
+    <meta name="description" content="Siirt Fıstığı Kooperatifi: üreticiden fıstık alımı, ortaklık, duyurular ve kooperatiften kilo ile ya da toptan Siirt fıstığı satışı." />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @* Sayfalar arası yumuşak geçiş yalnızca ana sitede (KK-025) *@
+    <link rel="stylesheet" href="~/css/sayfa-gecisi.css" asp-append-version="true" />
+</head>
+<body class="site">
+    @{
+        var yol = ViewContext.RouteData.Values["page"] as string ?? "";
+        string Aktif(string sayfa) => string.Equals(yol, sayfa, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+        string? Gecerli(string sayfa) => Aktif(sayfa) == "active" ? "page" : null;
+    }
+
+    @* Sabit bilgi şeridi (kayan yazı yok: dekoratif animasyon yasak) *@
+    <div class="bilgi-seridi">
+        <div class="container">
+            Alım döneminde kantar hafta içi 08.00–17.00 açık <span aria-hidden="true">·</span> Randevu gerekmez
+            <span aria-hidden="true">·</span> Ortak olmayan üreticiden de alım yapılır
+        </div>
+    </div>
+
+    <header class="site-ust">
+        <div class="container">
+            <div class="site-ust-satir">
+                <a class="site-logo" asp-page="/Index">
+                    @* Logonun içindeki yazı küçük boyutta okunmaz; ad yanında metin olarak da yazılır, bu yüzden alt boş. *@
+                    <img class="site-logo-resim" src="~/img/logo-256.webp" asp-append-version="true" width="72" height="72" alt="" />
+                    <span class="site-logo-metin">
+                        <span class="site-logo-ad">Siirt Fıstığı</span>
+                        <span class="site-logo-alt">Kooperatifi</span>
+                    </span>
+                </a>
+                <button class="menu-dugme d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#siteMenu"
+                        aria-controls="siteMenu" aria-expanded="false" aria-label="Menüyü aç/kapat">
+                    <span class="menu-simge" aria-hidden="true"></span> Menü
+                </button>
+                <nav class="collapse d-lg-block site-ust-menu" id="siteMenu" aria-label="Ana menü">
+                    <ul class="site-menu">
+                        <li><a class="@Aktif("/Index")" aria-current="@Gecerli("/Index")" asp-page="/Index">Ana sayfa<span class="menu-cizgi" aria-hidden="true"></span></a></li>
+                        <li><a class="@Aktif("/Urunler")" aria-current="@Gecerli("/Urunler")" asp-page="/Urunler">Ürünler<span class="menu-cizgi" aria-hidden="true"></span></a></li>
+                        <li><a class="@Aktif("/Hakkimizda")" aria-current="@Gecerli("/Hakkimizda")" asp-page="/Hakkimizda">Hakkımızda<span class="menu-cizgi" aria-hidden="true"></span></a></li>
+                        <li><a class="@Aktif("/NasilOrtakOlunur")" aria-current="@Gecerli("/NasilOrtakOlunur")" asp-page="/NasilOrtakOlunur">Nasıl ortak olunur<span class="menu-cizgi" aria-hidden="true"></span></a></li>
+                        <li><a class="@Aktif("/AlimNoktasi")" aria-current="@Gecerli("/AlimNoktasi")" asp-page="/AlimNoktasi">Alım noktası ve iletişim<span class="menu-cizgi" aria-hidden="true"></span></a></li>
+                        @* Giriş (KK-037, KK-040): oturum yoksa ortak giriş sayfası; müşteri girdiyse Siparişlerim, üretici girdiyse Hesabım, personel girdiyse Panel *@
+                        <li class="site-menu-giris">
+                            @if (User.UreticiMi())
+                            {
+                                <a class="@(yol.StartsWith("/Hesabim/", StringComparison.OrdinalIgnoreCase) ? "active" : "")" aria-current="@(yol.StartsWith("/Hesabim/", StringComparison.OrdinalIgnoreCase) ? "page" : null)" asp-page="/Hesabim/Index">Hesabım<span class="menu-cizgi" aria-hidden="true"></span></a>
+                            }
+                            else if (User.MusteriMi())
+                            {
+                                <a class="@(yol.StartsWith("/Siparislerim/", StringComparison.OrdinalIgnoreCase) ? "active" : "")" aria-current="@(yol.StartsWith("/Siparislerim/", StringComparison.OrdinalIgnoreCase) ? "page" : null)" asp-page="/Siparislerim/Index">Siparişlerim<span class="menu-cizgi" aria-hidden="true"></span></a>
+                            }
+                            else if (User.PersonelMi())
+                            {
+                                <a asp-page="/Panel/Index">Panel<span class="menu-cizgi" aria-hidden="true"></span></a>
+                            }
+                            else
+                            {
+                                <a href="/giris">Giriş<span class="menu-cizgi" aria-hidden="true"></span></a>
+                            }
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main role="main">
+        @RenderBody()
+    </main>
+
+    <footer class="site-alt">
+        <div class="container py-5">
+            <div class="row g-4">
+                <div class="col-md-5">
+                    <div class="site-alt-baslik">Siirt Fıstığı Kooperatifi</div>
+                    <p class="mb-0">Siirt fıstığı üreticilerinin ortak satış kuruluşu. Üreticiden fıstığı alır, sınıfına göre ayırıp satar.</p>
+                </div>
+                <div class="col-md-4">
+                    <div class="site-alt-baslik">Sayfalar</div>
+                    <ul class="list-unstyled mb-0">
+                        <li><a asp-page="/Urunler">Ürünler</a></li>
+                        <li><a asp-page="/Hakkimizda">Hakkımızda</a></li>
+                        <li><a asp-page="/NasilOrtakOlunur">Nasıl ortak olunur</a></li>
+                        <li><a asp-page="/AlimNoktasi">Alım noktası ve iletişim</a></li>
+                        <li><a asp-page="/Duyurular/Index">Duyurular</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-3 text-md-end">
+                    <div class="site-alt-baslik">Giriş</div>
+                    <ul class="list-unstyled mb-0">
+                        <li><a href="/giris?rol=Musteri">Müşteri girişi</a> · <a href="/kayit">Kayıt ol</a></li>
+                        <li><a href="/giris?rol=Uretici">Üretici girişi</a></li>
+                        <li><a href="/giris?rol=Personel">Personel girişi</a></li>
+                    </ul>
+                </div>
+            </div>
+            <hr />
+            <div class="small">
+                BMH-405 ders projesi. Bu sitedeki kurum, kişi ve iletişim bilgileri örnektir; gerçek bir kuruluşa ait değildir.
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/ust.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

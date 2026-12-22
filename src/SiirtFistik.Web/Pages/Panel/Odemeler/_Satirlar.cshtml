@@ -1,0 +1,43 @@
+@model OdemeListesi
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+    <thead>
+        <tr>
+            <th>Üretici</th><th>T.C. kimlik no</th><th>IBAN</th><th class="sayi">Teslimat</th><th class="sayi">Ödemeye esas</th>
+            <th class="sayi">Hakediş</th><th class="sayi">Stopaj</th><th class="sayi">Borsa tescil</th><th class="sayi">Bağ-Kur</th>
+            <th class="sayi">Avans mahsubu</th><th class="sayi">Net ödeme</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var r in Model.Satirlar.OrderBy(r => r.AdSoyad))
+        {
+            <tr>
+                <td><a asp-page="/Panel/Ureticiler/Detay" asp-route-id="@r.UreticiId">@r.AdSoyad</a>@if (r.OrtakMi) { <span class="etiket ms-1">Ortak</span> }</td>
+                <td>@r.TcKimlikNo</td>
+                <td class="small font-monospace">@Bicim.Iban(r.Iban)</td>
+                <td class="sayi">@r.TeslimatSayisi</td>
+                <td class="sayi">@Bicim.Kg(r.OdemeyeEsasKg)</td>
+                <td class="sayi">@Bicim.Tl(r.Hakedis)</td>
+                <td class="sayi">@Bicim.Tl(r.Stopaj)</td>
+                <td class="sayi">@Bicim.Tl(r.BorsaTescil)</td>
+                <td class="sayi">@Bicim.Tl(r.BagKur)</td>
+                <td class="sayi">@Bicim.Tl(r.AvansMahsubu)</td>
+                <td class="sayi fw-semibold">@Bicim.Tl(r.Net)</td>
+            </tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr class="fw-semibold">
+            <td colspan="3">Toplam · @Model.Satirlar.Count üretici</td>
+            <td class="sayi">@Model.Satirlar.Sum(r => r.TeslimatSayisi)</td>
+            <td class="sayi">@Bicim.Kg(Model.Satirlar.Sum(r => r.OdemeyeEsasKg))</td>
+            <td class="sayi">@Bicim.Tl(Model.ToplamHakedis)</td>
+            <td class="sayi">@Bicim.Tl(Model.Satirlar.Sum(r => r.Stopaj))</td>
+            <td class="sayi">@Bicim.Tl(Model.Satirlar.Sum(r => r.BorsaTescil))</td>
+            <td class="sayi">@Bicim.Tl(Model.Satirlar.Sum(r => r.BagKur))</td>
+            <td class="sayi">@Bicim.Tl(Model.ToplamAvansMahsubu)</td>
+            <td class="sayi">@Bicim.Tl(Model.ToplamNet)</td>
+        </tr>
+    </tfoot>
+</table>
+</div>

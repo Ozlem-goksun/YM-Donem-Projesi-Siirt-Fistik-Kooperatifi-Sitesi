@@ -1,0 +1,125 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Fiyatlar.IndexModel
+@{
+    ViewData["Title"] = "Günlük fiyat";
+    var yonetici = User.YoneticiMi();
+    var duzenlenebilir = yonetici && !Model.Kilitli;
+}
+<h1 class="h3 mb-1">Günlük fiyat</h1>
+<p class="text-muted mb-3">Her teslimata tartım gününün fiyatı uygulanır. Kuru fıstık kalite sınıfına göre, ham fıstık tek fiyattan alınır. Fiyatı yönetici girer.</p>
+
+@if (Model.FiyatsizGunler.Count > 0)
+{
+    <div class="alert alert-warning">
+        Teslimatı olup fiyatı girilmemiş gün:
+        @foreach (var g in Model.FiyatsizGunler)
+        {
+            <a asp-route-tarih="@g.ToString("yyyy-MM-dd")" class="me-2">@Bicim.Tarih(g)</a>
+        }
+        <span class="d-block small">Bu günlerin teslimatları fiyat girilene kadar ödeme listesine alınmaz.</span>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <form method="get" class="d-flex gap-2 align-items-end mb-3">
+            <div>
+                <label for="tarih" class="form-label">Tarih</label>
+                <input type="date" id="tarih" name="tarih" value="@Model.Tarih?.ToString("yyyy-MM-dd")" max="@Model.Bugun.ToString("yyyy-MM-dd")" class="form-control" onchange="this.form.submit()" />
+            </div>
+        </form>
+
+        @if (Model.Mevcut is { } f)
+        {
+            <p class="small mb-2">
+                <span class="badge text-bg-success">Fiyat girildi</span>
+                @f.Giren · @Bicim.Zaman(f.GirisZamani)
+                @if (Model.Kilitli) { <span class="etiket ms-1">Kilitli</span> }
+            </p>
+        }
+        @if (Model.Kilitli)
+        {
+            <p class="small text-muted">Bu günün teslimatları ödeme listesine alındı; fiyat artık değiştirilemez.</p>
+        }
+
+        <form method="post" asp-route-tarih="@Model.Tarih?.ToString("yyyy-MM-dd")">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <span asp-validation-for="Tarih" class="text-danger small d-block mb-2"></span>
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Girdi.HamTlKg" class="form-label"></label>
+                    <input asp-for="Girdi.HamTlKg" class="form-control" inputmode="decimal" disabled="@(!duzenlenebilir)" />
+                    <span asp-validation-for="Girdi.HamTlKg" class="text-danger small"></span>
+                </div>
+                <div class="w-100"></div>
+                <div class="col-sm-4 mb-3">
+                    <label asp-for="Girdi.KuruATlKg" class="form-label"></label>
+                    <input asp-for="Girdi.KuruATlKg" class="form-control" inputmode="decimal" disabled="@(!duzenlenebilir)" />
+                    <span asp-validation-for="Girdi.KuruATlKg" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-4 mb-3">
+                    <label asp-for="Girdi.KuruBTlKg" class="form-label"></label>
+                    <input asp-for="Girdi.KuruBTlKg" class="form-control" inputmode="decimal" disabled="@(!duzenlenebilir)" />
+                    <span asp-validation-for="Girdi.KuruBTlKg" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-4 mb-3">
+                    <label asp-for="Girdi.KuruCTlKg" class="form-label"></label>
+                    <input asp-for="Girdi.KuruCTlKg" class="form-control" inputmode="decimal" disabled="@(!duzenlenebilir)" />
+                    <span asp-validation-for="Girdi.KuruCTlKg" class="text-danger small"></span>
+                </div>
+            </div>
+            <p class="small text-muted">Üst sınıfın fiyatı alt sınıftan düşük olamaz (A ≥ B ≥ C).</p>
+            @if (duzenlenebilir)
+            {
+                <button type="submit" class="btn btn-primary">@(Model.Mevcut is null ? "Fiyatı kaydet" : "Fiyatı düzelt")</button>
+            }
+            else if (!yonetici)
+            {
+                <p class="small text-muted">Fiyatı yalnızca yönetici girebilir.</p>
+            }
+        </form>
+    </div>
+
+    <div class="col-lg-7">
+        <h2 class="h5">Fiyat geçmişi</h2>
+        @if (Model.Gecmis.Count == 0)
+        {
+            <p class="text-muted">Henüz fiyat girilmedi.</p>
+        }
+        else
+        {
+            @* Fiyat grafiği (KK-039): son 60 kayıt, eskiden yeniye. Değerler aşağıdaki tabloda da var. *@
+            var sirali = Model.Gecmis.OrderBy(f => f.Tarih).ToList();
+            @Grafik.Cizgi("Fiyat geçmişi, ₺/kg", sirali.Select(f => f.Tarih).ToList(),
+                [(Grafik.KuruA, sirali.Select(f => f.KuruATlKg).ToList()),
+                 (Grafik.KuruB, sirali.Select(f => f.KuruBTlKg).ToList()),
+                 (Grafik.KuruC, sirali.Select(f => f.KuruCTlKg).ToList()),
+                 (Grafik.Ham, sirali.Select(f => f.HamTlKg).ToList())],
+                Bicim.Fiyat)
+            <table class="table table-sm table-hover align-middle">
+                <thead>
+                    <tr><th>Tarih</th><th class="sayi">Ham</th><th class="sayi">Kuru A</th><th class="sayi">Kuru B</th><th class="sayi">Kuru C</th><th>Giren</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var gf in Model.Gecmis)
+                    {
+                        <tr>
+                            <td><a asp-route-tarih="@gf.Tarih.ToString("yyyy-MM-dd")">@Bicim.Tarih(gf.Tarih)</a></td>
+                            <td class="sayi">@Bicim.Fiyat(gf.HamTlKg)</td>
+                            <td class="sayi">@Bicim.Fiyat(gf.KuruATlKg)</td>
+                            <td class="sayi">@Bicim.Fiyat(gf.KuruBTlKg)</td>
+                            <td class="sayi">@Bicim.Fiyat(gf.KuruCTlKg)</td>
+                            <td class="small">@gf.Giren · @Bicim.Zaman(gf.GirisZamani)</td>
+                            <td>@if (Model.KilitliGunler.Contains(gf.Tarih)) { <span class="etiket">Kilitli</span> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="small text-muted">Fiyatlar ₺/kg.</p>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/grafik.js" asp-append-version="true"></script>
+}

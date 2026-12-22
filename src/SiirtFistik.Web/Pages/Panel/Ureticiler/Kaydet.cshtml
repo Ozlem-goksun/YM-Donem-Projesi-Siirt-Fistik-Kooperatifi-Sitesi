@@ -1,0 +1,55 @@
+@page "{id:int?}"
+@model SiirtFistik.Web.Pages.Panel.Ureticiler.KaydetModel
+@{
+    ViewData["Title"] = Model.YeniMi ? "Yeni üretici" : "Üreticiyi düzenle";
+}
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form method="post" class="col-lg-8">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label asp-for="Girdi.TcKimlikNo" class="form-label"></label>
+            <input asp-for="Girdi.TcKimlikNo" class="form-control" maxlength="11" inputmode="numeric" autofocus />
+            <span asp-validation-for="Girdi.TcKimlikNo" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label asp-for="Girdi.AdSoyad" class="form-label"></label>
+            <input asp-for="Girdi.AdSoyad" class="form-control" />
+            <span asp-validation-for="Girdi.AdSoyad" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label asp-for="Girdi.Telefon" class="form-label"></label>
+            <input asp-for="Girdi.Telefon" class="form-control" inputmode="tel" placeholder="05xx xxx xx xx" />
+            <span asp-validation-for="Girdi.Telefon" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label asp-for="Girdi.Koy" class="form-label"></label>
+            <input asp-for="Girdi.Koy" class="form-control" />
+            <span asp-validation-for="Girdi.Koy" class="text-danger small"></span>
+        </div>
+    </div>
+
+    @* Ortaklık bu formda değişmez: yeni üretici "ortak değil" kaydedilir; ortaklığa kabulü yönetici
+       üretici sayfasından yapar ve numarayı sistem verir (KK-037, KB-U-04). *@
+    <div class="mb-3 small text-muted">
+        @if (Model.YeniMi)
+        {
+            @:Üretici "ortak değil" olarak kaydedilir. Yönetim kurulu ortaklığa kabul ederse yönetici, üretici sayfasından "Ortaklığa kabul et" ile işler; ortak numarasını sistem verir.
+        }
+        else
+        {
+            @:Ortaklık: <strong>@(Model.OrtaklikBilgisi)</strong>. Ortaklık bu formdan değiştirilmez.
+        }
+    </div>
+
+    <div class="col-sm-8 mb-3">
+        <label asp-for="Girdi.Iban" class="form-label"></label>
+        <input asp-for="Girdi.Iban" class="form-control font-monospace" maxlength="34" placeholder="TR00 0000 0000 0000 0000 0000 00" autocomplete="off" />
+        <span asp-validation-for="Girdi.Iban" class="text-danger small"></span>
+        <div class="form-text">Ödeme bankaya bu hesaba yapılır. IBAN'ı olmayan üretici ödeme listesine alınmaz.</div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-page="Index" class="btn btn-link">Vazgeç</a>
+</form>

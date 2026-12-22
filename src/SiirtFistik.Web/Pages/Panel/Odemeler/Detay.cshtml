@@ -1,0 +1,119 @@
+@page "{id:int}"
+@model SiirtFistik.Web.Pages.Panel.Odemeler.DetayModel
+@{
+    var l = Model.Liste;
+    ViewData["Title"] = "Ödeme listesi " + l.No;
+    var bekliyor = l.Durum == OdemeListesiDurumu.Hazirlandi;
+    var hazirlayanBenim = string.Equals(l.Hazirlayan, User.KullaniciAdi(), StringComparison.OrdinalIgnoreCase);
+}
+<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+    <h1 class="h3 m-0">Ödeme listesi @l.No <span class="fs-6 align-middle"><partial name="_ListeDurumu" model="l.Durum" /></span></h1>
+    <div class="d-flex gap-2 no-print">
+        @if (l.Durum == OdemeListesiDurumu.Onaylandi)
+        {
+            <a asp-page-handler="Csv" asp-route-id="@l.Id" class="btn btn-outline-secondary">Banka listesi (CSV)</a>
+        }
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Yazdır</button>
+    </div>
+</div>
+<p class="text-muted">
+    Hazırlayan: @l.Hazirlayan · @Bicim.Zaman(l.HazirlanmaZamani)
+    @if (l.KararVeren is not null)
+    {
+        <span> · @(l.Durum == OdemeListesiDurumu.Onaylandi ? "Onaylayan" : "Geri çeviren"): @l.KararVeren · @Bicim.Zaman(l.KararZamani!.Value)</span>
+    }
+</p>
+@if (l.GeriCevirmeGerekcesi is not null)
+{
+    <div class="alert alert-warning">Geri çevirme gerekçesi: @l.GeriCevirmeGerekcesi</div>
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+@if (bekliyor)
+{
+    <div class="border rounded p-3 mb-3 no-print">
+        @if (!User.YoneticiMi())
+        {
+            <p class="mb-0">Liste yönetici onayı bekliyor.</p>
+        }
+        else if (hazirlayanBenim)
+        {
+            <p class="mb-0">Bu listeyi siz hazırladınız; başka bir yönetici onaylamalıdır (iki imza kuralı).</p>
+        }
+        else
+        {
+            <div class="row g-3 align-items-end">
+                <form method="post" asp-page-handler="Onayla" asp-route-id="@l.Id" class="col-auto">
+                    <button type="submit" class="btn btn-primary">Onayla</button>
+                </form>
+                <form method="post" asp-page-handler="GeriCevir" asp-route-id="@l.Id" class="col-md-7 d-flex gap-2 align-items-end">
+                    <div class="flex-grow-1">
+                        <label asp-for="Gerekce" class="form-label">Geri çevirme gerekçesi</label>
+                        <input asp-for="Gerekce" class="form-control" maxlength="@OdemeListesi.GerekceAzamiUzunluk" />
+                        <span asp-validation-for="Gerekce" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-outline-secondary">Geri çevir</button>
+                </form>
+            </div>
+            <p class="small text-muted mt-2 mb-0">Onaylanınca teslimatlar "Ödendi" olur ve avanslar kapanır. Bankaya gönderim sistem dışıdır; CSV dosyası bankanın toplu ödeme ekranına yüklenir.</p>
+        }
+    </div>
+}
+
+@* KB-UG-08: liste hazırlandıktan sonra IBAN'ı değişen üretici onaydan önce gösterilir. Ödeme listedeki IBAN'a gider. *@
+@if (l.Durum == OdemeListesiDurumu.Hazirlandi)
+{
+    var guncel = l.Teslimatlar.Select(t => t.Uretici!).DistinctBy(u => u.Id).ToDictionary(u => u.Id);
+    var degisen = l.Satirlar.Where(r => guncel.TryGetValue(r.UreticiId, out var gu) && gu.Iban != r.Iban).ToList();
+    if (degisen.Count > 0)
+    {
+        <div class="alert alert-warning" role="alert">
+            <strong>Liste hazırlandıktan sonra IBAN'ı değişen üretici var.</strong>
+            Bu listedeki ödeme, liste hazırlanırken kayıtlı olan IBAN'a gider. Onaylamadan önce üreticiyle doğrulayın;
+            yeni IBAN'a ödenmesi gerekiyorsa listeyi geri çevirip yeniden hazırlayın.
+            <ul class="mb-0 mt-1">
+                @foreach (var r in degisen)
+                {
+                    var gu = guncel[r.UreticiId];
+                    <li>
+                        <a asp-page="/Panel/Ureticiler/Detay" asp-route-id="@r.UreticiId">@r.AdSoyad</a>:
+                        listede <span class="font-monospace">@Bicim.Iban(r.Iban)</span>, şimdi <span class="font-monospace">@Bicim.Iban(gu.Iban)</span>
+                        @if (gu.IbanDegisimZamani is { } iz)
+                        {
+                            <span>(@Bicim.Zaman(iz) · @(gu.IbanDegistiren == Uretici.UreticininKendisi ? "üretici kendisi değiştirdi" : gu.IbanDegistiren))</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+}
+
+<partial name="_Satirlar" model="l" />
+
+@if (l.Teslimatlar.Count > 0)
+{
+    <h2 class="h5 mt-4">Listedeki teslimatlar</h2>
+    <table class="table table-sm table-hover align-middle">
+        <thead><tr><th>Fiş no</th><th>Tartım</th><th>Üretici</th><th>Ürün</th><th class="sayi">Ödemeye esas</th><th class="sayi">Birim fiyat</th><th class="sayi">Hakediş</th></tr></thead>
+        <tbody>
+            @foreach (var t in l.Teslimatlar.OrderBy(t => t.TartimZamani))
+            {
+                <tr>
+                    <td><a asp-page="/Panel/Teslimatlar/Fis" asp-route-id="@t.Id">@t.FisNo</a></td>
+                    <td>@Bicim.Zaman(t.TartimZamani)</td>
+                    <td>@t.Uretici?.AdSoyad</td>
+                    <td>@Bicim.Kalem(t.UrunTuru, t.Sinif)</td>
+                    <td class="sayi">@Bicim.Kg(t.OdemeyeEsasKg!.Value)</td>
+                    <td class="sayi">@Bicim.Fiyat(t.BirimFiyatTlKg!.Value) ₺</td>
+                    <td class="sayi">@Bicim.Tl(t.HakedisTl!.Value)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (l.Durum == OdemeListesiDurumu.GeriCevrildi)
+{
+    <p class="small text-muted mt-3">Liste geri çevrildiği için teslimatlar listeden çıkarıldı; satırlar kayıt olarak duruyor.</p>
+}

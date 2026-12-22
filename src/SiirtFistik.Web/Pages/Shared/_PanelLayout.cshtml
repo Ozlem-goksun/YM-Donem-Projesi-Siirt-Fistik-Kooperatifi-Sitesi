@@ -1,0 +1,139 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Siirt Fıstığı Kooperatifi</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="~/img/logo-32.png" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/img/logo-180.png" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+@{
+    // Panel üst kısmı yalnızca personel oturumunda; üretici oturumu ve oturumsuz ziyaretçi giriş görünümünü görür (KK-037).
+    var girisYapti = User.PersonelMi();
+    var yol = ViewContext.RouteData.Values["page"] as string ?? "";
+    // Sayfa yolu verilen önekle başlıyorsa menüde seçili gösterilir.
+    string? MenuGecerli(string onek) => yol.StartsWith(onek, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+}
+<body class="panel @(girisYapti ? "" : "panel-giris")">
+    @if (girisYapti)
+    {
+        @* Panel üst kısmı (KK-035): beyaz satırda logo ve hesap; altında yeşil menü bandı.
+           Logo beyaz zeminde durur (yeşil zeminde logonun yeşil halkası ve adı kaybolur). *@
+        <header class="panel-ust no-print">
+            <div class="panel-ust-satir">
+                <a class="site-logo" asp-page="/Panel/Index">
+                    <img class="site-logo-resim" src="~/img/logo-256.webp" asp-append-version="true" width="52" height="52" alt="" />
+                    <span class="site-logo-metin">
+                        <span class="site-logo-ad">Siirt Fıstığı</span>
+                        <span class="site-logo-alt">Kooperatifi · Alım paneli</span>
+                    </span>
+                </a>
+                <form method="post" asp-page="/Panel/Cikis" class="panel-hesap">
+                    <a href="/" target="_blank">Siteyi aç ↗</a>
+                    <a class="panel-profil" asp-page="/Panel/Profil" aria-current="@MenuGecerli("/Panel/Profil")">
+                        @User.AdSoyad()
+                        @if (User.YoneticiMi())
+                        {
+                            <span class="etiket">Yönetici</span>
+                        }
+                    </a>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Çıkış</button>
+                </form>
+            </div>
+            <nav class="panel-menu" aria-label="Panel menüsü">
+                <ul>
+                    <li><a asp-page="/Panel/Teslimatlar/Yeni" aria-current="@MenuGecerli("/Panel/Teslimatlar/Yeni")">Yeni tartım</a></li>
+                    <li><a asp-page="/Panel/Teslimatlar/Index" aria-current="@(yol.StartsWith("/Panel/Teslimatlar/") && yol != "/Panel/Teslimatlar/Yeni" ? "page" : null)">Teslimatlar</a></li>
+                    <li><a asp-page="/Panel/Kalite/Index" aria-current="@MenuGecerli("/Panel/Kalite/")">Kalite</a></li>
+                    <li><a asp-page="/Panel/Ureticiler/Index" aria-current="@MenuGecerli("/Panel/Ureticiler/")">Üreticiler</a></li>
+                    <li><a asp-page="/Panel/Fiyatlar/Index" aria-current="@MenuGecerli("/Panel/Fiyatlar/")">Fiyat</a></li>
+                    <li><a asp-page="/Panel/Odemeler/Index" aria-current="@MenuGecerli("/Panel/Odemeler/")">Ödemeler</a></li>
+                    <li><a asp-page="/Panel/Stok/Index" aria-current="@MenuGecerli("/Panel/Stok/")">Stok</a></li>
+                    <li><a asp-page="/Panel/Satis/Index" aria-current="@MenuGecerli("/Panel/Satis/")">Satış</a></li>
+                    <li><a asp-page="/Panel/Raporlar/Index" aria-current="@MenuGecerli("/Panel/Raporlar/")">Raporlar</a></li>
+                    @if (User.YoneticiMi())
+                    {
+                        <li><a asp-page="/Panel/Personel/Index" aria-current="@MenuGecerli("/Panel/Personel/")">Personel</a></li>
+                    }
+                    <li><a asp-page="/Panel/Duyurular/Index" aria-current="@MenuGecerli("/Panel/Duyurular/")">Duyurular</a></li>
+                </ul>
+            </nav>
+        </header>
+    }
+    else
+    {
+        @* Giriş ve ilk kurulum: ana sitenin görünümüyle aynı üst kısım (KK-026) *@
+        <header class="site-ust giris-ust">
+            <div class="container">
+                <div class="site-ust-satir">
+                    <a class="site-logo" href="/">
+                        <img class="site-logo-resim" src="~/img/logo-256.webp" asp-append-version="true" width="72" height="72" alt="" />
+                        <span class="site-logo-metin">
+                            <span class="site-logo-ad">Siirt Fıstığı</span>
+                            <span class="site-logo-alt">Kooperatifi</span>
+                        </span>
+                    </a>
+                    <a class="giris-ust-donus" href="/">&larr; Ana siteye dön</a>
+                </div>
+            </div>
+        </header>
+    }
+
+    @if (girisYapti)
+    {
+        <div class="container">
+            @if (TempData["Bilgi"] is string bilgi)
+            {
+                <div class="alert alert-success no-print">@bilgi</div>
+            }
+            @if (TempData["Hata"] is string hata)
+            {
+                <div class="alert alert-danger no-print" role="alert">@hata</div>
+            }
+            <main role="main" class="pb-3">
+                @RenderBody()
+            </main>
+        </div>
+    }
+    else
+    {
+        @* İki yarı: solda fotoğraf yarıyı tamamen kaplar, kısa tanıtım sol altta beyaz kutuda;
+           sağda beyaz zeminde form (KK-026). Dar ekranda yalnızca form görünür. *@
+        <main role="main" class="giris-alan">
+            <div class="giris-yan" aria-hidden="true">
+                <img class="giris-yan-foto" src="~/img/fistik-sofra.webp" asp-append-version="true" alt="" width="656" height="656" />
+                <div class="giris-yan-ic">
+                    <div class="ust-etiket">Siirt Fıstığı Kooperatifi</div>
+                    <div class="giris-yan-baslik">@(ViewData["YanBaslik"] ?? "Giriş")</div>
+                    <p>Müşteriler siparişlerini, üreticiler teslimat ve ödemelerini, personel kooperatifin işlerini buradan izler.</p>
+                </div>
+            </div>
+            <div class="giris-form-yan">
+                @if (TempData["Bilgi"] is string bilgi)
+                {
+                    <div class="alert alert-success">@bilgi</div>
+                }
+                @RenderBody()
+            </div>
+        </main>
+    }
+
+    @if (girisYapti)
+    {
+        <footer class="border-top footer text-muted no-print">
+            <div class="container small">BMH-405 · Siirt Fıstığı Alım ve Üretici Ödeme Sistemi · taslak sürüm</div>
+        </footer>
+    }
+    else
+    {
+        <footer class="giris-alt">
+            <div class="container small">Siirt Fıstığı Kooperatifi · Giriş · BMH-405 ders projesi, bilgiler örnektir.</div>
+        </footer>
+    }
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

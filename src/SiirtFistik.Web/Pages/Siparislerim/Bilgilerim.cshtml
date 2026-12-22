@@ -1,0 +1,63 @@
+@page
+@model SiirtFistik.Web.Pages.Siparislerim.BilgilerimModel
+@{
+    var m = Model.Musteri;
+    ViewData["Title"] = "Bilgilerim";
+}
+<partial name="_MusteriBaslik" model="m" />
+
+<div class="container pb-5">
+    @if (TempData["Bilgi"] is string bilgi)
+    {
+        <div class="alert alert-success">@bilgi</div>
+    }
+    <div class="row g-5">
+        <section class="col-lg-6" aria-labelledby="bilgiBaslik">
+            <h2 class="hesabim-bolum" id="bilgiBaslik">Kayıtlı bilgilerim</h2>
+            <dl class="row mb-2">
+                <dt class="col-sm-5">Hesap türü</dt><dd class="col-sm-7">@(m.Tur == MusteriTuru.Firma ? "Firma" : "Bireysel")</dd>
+                <dt class="col-sm-5">Ad soyad</dt><dd class="col-sm-7">@m.AdSoyad</dd>
+                <dt class="col-sm-5">E-posta</dt><dd class="col-sm-7">@m.Eposta</dd>
+                <dt class="col-sm-5">Telefon</dt><dd class="col-sm-7">@m.Telefon</dd>
+                @if (m.Tur == MusteriTuru.Firma)
+                {
+                    <dt class="col-sm-5">Firma unvanı</dt><dd class="col-sm-7">@m.FirmaUnvani</dd>
+                    <dt class="col-sm-5">Vergi dairesi / no</dt><dd class="col-sm-7">@m.VergiDairesi · @m.VergiNo</dd>
+                    <dt class="col-sm-5">Toptan alım</dt>
+                    <dd class="col-sm-7">
+                        @Bicim.FirmaDurumu(m.FirmaDurumu)
+                        @if (m.FirmaDurumu == FirmaDurumu.Reddedildi && m.FirmaRetGerekcesi is not null)
+                        {
+                            <div class="small text-muted">Gerekçe: @m.FirmaRetGerekcesi</div>
+                        }
+                    </dd>
+                }
+                <dt class="col-sm-5">Kayıt tarihi</dt><dd class="col-sm-7">@Bicim.Tarih(m.KayitZamani)</dd>
+            </dl>
+            <p class="small text-muted">Bilgileriniz yanlışsa kooperatifi arayın. Sipariş verirken teslim alacak kişiyi ve adresi her siparişte ayrıca yazarsınız.</p>
+        </section>
+
+        <section class="col-lg-5 offset-lg-1" aria-labelledby="parolaBaslik">
+            <h2 class="hesabim-bolum" id="parolaBaslik">Parolamı değiştir</h2>
+            <form method="post">
+                <div class="mb-3">
+                    <label asp-for="ParolaFormu.Mevcut" class="form-label"></label>
+                    <input asp-for="ParolaFormu.Mevcut" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="ParolaFormu.Mevcut" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="ParolaFormu.Yeni" class="form-label"></label>
+                    <input asp-for="ParolaFormu.Yeni" class="form-control" autocomplete="new-password" aria-describedby="yeniParolaYardim" />
+                    <div id="yeniParolaYardim" class="form-text">En az @SiirtFistik.Cekirdek.Personeller.PersonelKurallari.AsgariParolaUzunlugu karakter.</div>
+                    <span asp-validation-for="ParolaFormu.Yeni" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="ParolaFormu.YeniTekrar" class="form-label"></label>
+                    <input asp-for="ParolaFormu.YeniTekrar" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="ParolaFormu.YeniTekrar" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary">Parolayı değiştir</button>
+            </form>
+        </section>
+    </div>
+</div>

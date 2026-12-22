@@ -1,0 +1,74 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Kalite.IndexModel
+@{
+    ViewData["Title"] = "Kalite";
+    var a = Model.Ayarlar;
+}
+<h1 class="h3 mb-1">Kalite</h1>
+<p class="text-muted mb-3">
+    Kuru fıstıkta sınıf çıtlak oranından belirlenir: A en az @Bicim.Yuzde(a.ACitlakEnAzYuzde), B en az @Bicim.Yuzde(a.BCitlakEnAzYuzde), altı C.
+    Nem @Bicim.Yuzde(a.StandartNemYuzde) üstündeyse fazlası ağırlıktan düşülür; @Bicim.Yuzde(a.RedNemYuzde) üstü reddedilir.
+    Ham fıstıkta sınıf ve nem düşümü yoktur, nem yalnızca kayda geçer.
+</p>
+
+<h2 class="h5">Kalite bekleyen teslimatlar <span class="etiket">@Model.Bekleyenler.Count</span></h2>
+@if (Model.Bekleyenler.Count == 0)
+{
+    <p class="text-muted">Kalitesi girilmemiş teslimat yok.</p>
+}
+else
+{
+    <table class="table table-sm table-hover align-middle mb-4">
+        <thead>
+            <tr><th>Fiş no</th><th>Tartım</th><th>Üretici</th><th>Tür</th><th class="sayi">Net</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var t in Model.Bekleyenler)
+            {
+                <tr>
+                    <td><a asp-page="/Panel/Teslimatlar/Fis" asp-route-id="@t.Id">@t.FisNo</a></td>
+                    <td>@Bicim.Zaman(t.TartimZamani)</td>
+                    <td>@t.Uretici?.AdSoyad</td>
+                    <td><span class="etiket">@Bicim.TurKisa(t.UrunTuru)</span></td>
+                    <td class="sayi">@Bicim.Kg(t.NetKg)</td>
+                    <td class="text-end"><a asp-page="Gir" asp-route-id="@t.Id" class="btn btn-sm btn-primary">Kaliteyi gir</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h2 class="h5">Son kalite kayıtları</h2>
+@if (Model.SonKayitlar.Count == 0)
+{
+    <p class="text-muted">Henüz kalite kaydı yok.</p>
+}
+else
+{
+    <table class="table table-sm table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Fiş no</th><th>Üretici</th><th>Tür</th><th class="sayi">Nem</th><th class="sayi">Çıtlak</th><th class="sinif-sutun">Sınıf</th>
+                <th class="sayi">Net</th><th class="sayi">Ödemeye esas</th><th>Eksper</th><th>Kalite zamanı</th><th>Durum</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in Model.SonKayitlar)
+            {
+                <tr class="@(t.Durum == TeslimatDurumu.Iptal ? "iptal" : "")">
+                    <td><a asp-page="/Panel/Teslimatlar/Fis" asp-route-id="@t.Id">@t.FisNo</a></td>
+                    <td>@t.Uretici?.AdSoyad</td>
+                    <td><span class="etiket">@Bicim.TurKisa(t.UrunTuru)</span></td>
+                    <td class="sayi">@Bicim.Yuzde(t.NemYuzde!.Value)</td>
+                    <td class="sayi">@(t.CitlakYuzde is null ? "—" : Bicim.Yuzde(t.CitlakYuzde.Value))</td>
+                    <td class="sinif-sutun">@Bicim.Sinif(t.Sinif)</td>
+                    <td class="sayi">@Bicim.Kg(t.NetKg)</td>
+                    <td class="sayi">@(t.OdemeyeEsasKg is null ? "—" : Bicim.Kg(t.OdemeyeEsasKg.Value))</td>
+                    <td>@t.Eksper</td>
+                    <td>@Bicim.Zaman(t.KaliteZamani!.Value)</td>
+                    <td><partial name="/Pages/Panel/Teslimatlar/_DurumEtiketi.cshtml" model="t" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

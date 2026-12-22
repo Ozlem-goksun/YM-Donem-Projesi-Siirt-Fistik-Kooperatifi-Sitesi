@@ -1,0 +1,74 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Odemeler.IndexModel
+@{
+    ViewData["Title"] = "Ödemeler";
+}
+<div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+    <h1 class="h3 m-0">Ödemeler</h1>
+    <a asp-page="Hazirla" class="btn btn-primary">Ödeme listesi hazırla</a>
+</div>
+<p class="text-muted mb-3">
+    Ödeme toplu listeyle yapılır: personel hazırlar, yönetici onaylar (hazırlayan onaylayamaz). Onaylanan liste bankaya aktarılır.
+    Ödeme bekleyen teslimat: <strong>@Model.OdemeBekleyenTeslimat</strong>.
+</p>
+
+<h2 class="h5">Ödeme listeleri</h2>
+@if (Model.Listeler.Count == 0)
+{
+    <p class="text-muted">Henüz ödeme listesi hazırlanmadı.</p>
+}
+else
+{
+    <table class="table table-sm table-hover align-middle mb-4">
+        <thead>
+            <tr>
+                <th>Liste no</th><th>Hazırlanma</th><th>Hazırlayan</th><th class="sayi">Üretici</th>
+                <th class="sayi">Hakediş</th><th class="sayi">Kesinti</th><th class="sayi">Avans mahsubu</th><th class="sayi">Net ödeme</th>
+                <th>Durum</th><th>Karar</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var l in Model.Listeler)
+            {
+                <tr>
+                    <td><a asp-page="Detay" asp-route-id="@l.Id">@l.No</a></td>
+                    <td>@Bicim.Zaman(l.HazirlanmaZamani)</td>
+                    <td>@l.Hazirlayan</td>
+                    <td class="sayi">@l.Satirlar.Count</td>
+                    <td class="sayi">@Bicim.Tl(l.ToplamHakedis)</td>
+                    <td class="sayi">@Bicim.Tl(l.ToplamKesinti)</td>
+                    <td class="sayi">@Bicim.Tl(l.ToplamAvansMahsubu)</td>
+                    <td class="sayi fw-semibold">@Bicim.Tl(l.ToplamNet)</td>
+                    <td><partial name="_ListeDurumu" model="l.Durum" /></td>
+                    <td class="small">@(l.KararVeren is null ? "—" : $"{l.KararVeren} · {Bicim.Zaman(l.KararZamani!.Value)}")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h2 class="h5">Açık avanslar</h2>
+<p class="small text-muted">Avansı yönetici, üreticinin sayfasından verir. Açık avans sonraki ödeme listesinde netten düşülür.</p>
+@if (Model.AcikAvanslar.Count == 0)
+{
+    <p class="text-muted">Açık avans yok.</p>
+}
+else
+{
+    <table class="table table-sm table-hover align-middle">
+        <thead><tr><th>Tarih</th><th>Üretici</th><th class="sayi">Tutar</th><th>Açıklama</th><th>Veren</th><th>Durum</th></tr></thead>
+        <tbody>
+            @foreach (var (a, ad) in Model.AcikAvanslar)
+            {
+                <tr>
+                    <td>@Bicim.Zaman(a.Zaman)</td>
+                    <td><a asp-page="/Panel/Ureticiler/Detay" asp-route-id="@a.UreticiId">@ad</a></td>
+                    <td class="sayi">@Bicim.Tl(a.Tutar)</td>
+                    <td>@a.Aciklama</td>
+                    <td>@a.Veren</td>
+                    <td><span class="etiket">@Bicim.AvansDurumu(a.Durum)</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -1,0 +1,94 @@
+@page
+@model SiirtFistik.Web.Pages.Hesabim.BilgilerimModel
+@{
+    var u = Model.Uretici;
+    ViewData["Title"] = "Bilgilerim";
+    var ibanAcik = ViewData.ModelState.Keys.Any(k => k.StartsWith("IbanFormu.") && ViewData.ModelState[k]!.Errors.Count > 0);
+}
+<partial name="_HesabimBaslik" model="u" />
+
+<div class="container pb-5">
+    @if (TempData["Bilgi"] is string bilgi)
+    {
+        <div class="alert alert-success">@bilgi</div>
+    }
+    <div class="row g-5">
+        <section class="col-lg-6" aria-labelledby="bilgiBaslik">
+            <h2 class="hesabim-bolum" id="bilgiBaslik">Kayıtlı bilgilerim</h2>
+            <dl class="row mb-2">
+                <dt class="col-sm-5">Ad soyad</dt><dd class="col-sm-7">@u.AdSoyad</dd>
+                <dt class="col-sm-5">T.C. kimlik no</dt><dd class="col-sm-7">@u.TcKimlikNo</dd>
+                <dt class="col-sm-5">Ortaklık</dt>
+                <dd class="col-sm-7">@(u.OrtakMi ? $"Ortak · no {u.OrtakNo}" + (u.OrtaklikTarihi is { } ot ? $" · {Bicim.Tarih(ot)} tarihinden beri" : "") : u.OrtaklikBitisTarihi is { } bt ? $"Ortak değil · ortaklığınız {Bicim.Tarih(bt)} tarihinde sona erdi (eski no {u.EskiOrtakNo})" : "Ortak değil")</dd>
+                <dt class="col-sm-5">Köy / mahalle</dt><dd class="col-sm-7">@(u.Koy ?? "—")</dd>
+                <dt class="col-sm-5">Telefon</dt><dd class="col-sm-7">@(u.Telefon ?? "—")</dd>
+                <dt class="col-sm-5">Ödeme hesabı (IBAN)</dt>
+                <dd class="col-sm-7">
+                    @if (u.Iban is null)
+                    {
+                        <span class="text-danger">Kayıtlı IBAN yok.</span> <span class="small">IBAN'ı olmayan üreticiye ödeme yapılamaz; aşağıdan ekleyin.</span>
+                    }
+                    else
+                    {
+                        <span class="font-monospace">@Bicim.IbanMaskeli(u.Iban)</span>
+                    }
+                    @if (u.IbanDegisimZamani is { } iz)
+                    {
+                        <div class="small text-muted">Son değişiklik: @Bicim.Zaman(iz)@(u.IbanDegistiren == Uretici.UreticininKendisi ? " · sizin tarafınızdan" : " · kooperatif bürosunda")</div>
+                    }
+                </dd>
+            </dl>
+            <p class="small text-muted">Ad, T.C. kimlik no, telefon ya da köy bilgisi yanlışsa kimliğinizle kooperatif bürosuna başvurun. Ortaklık bilgisi yönetim kurulu kararıyla değişir.</p>
+
+            <h2 class="hesabim-bolum mt-4" id="ibanBaslik">IBAN'ımı değiştir</h2>
+            @* KB-UG-08: mevcut parola gerekir; değişiklik iz bırakır ve kooperatif panelde görür. *@
+            <details @(ibanAcik ? "open" : "")>
+                <summary>@(u.Iban is null ? "IBAN ekle" : "Ödeme hesabımı değiştir")</summary>
+                <form method="post" asp-page-handler="Iban" class="mt-3">
+                    <p class="small">
+                        Ödemeleriniz bu hesaba yapılır. Hesap sizin adınıza olmalıdır. Değişiklik kayda geçer ve kooperatif tarafından görülür.
+                        @if (Model.BekleyenOdemeler.Count > 0)
+                        {
+                            <strong>Onay bekleyen @Model.BekleyenOdemeler.Count ödemeniz var; bu ödeme liste hazırlanırken kayıtlı olan hesaba (@Bicim.IbanMaskeli(Model.BekleyenOdemeler[0].Satir.Iban)) gönderilir.</strong>
+                        }
+                    </p>
+                    <div class="mb-3">
+                        <label asp-for="IbanFormu.YeniIban" class="form-label"></label>
+                        <input asp-for="IbanFormu.YeniIban" class="form-control font-monospace" maxlength="34" placeholder="TR00 0000 0000 0000 0000 0000 00" autocomplete="off" />
+                        <span asp-validation-for="IbanFormu.YeniIban" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="IbanFormu.MevcutParola" class="form-label"></label>
+                        <input asp-for="IbanFormu.MevcutParola" class="form-control" autocomplete="current-password" />
+                        <span asp-validation-for="IbanFormu.MevcutParola" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">IBAN'ı kaydet</button>
+                </form>
+            </details>
+        </section>
+
+        <section class="col-lg-5 offset-lg-1" aria-labelledby="parolaBaslik">
+            <h2 class="hesabim-bolum" id="parolaBaslik">Parolamı değiştir</h2>
+            <form method="post" asp-page-handler="Parola">
+                <div class="mb-3">
+                    <label asp-for="ParolaFormu.Mevcut" class="form-label"></label>
+                    <input asp-for="ParolaFormu.Mevcut" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="ParolaFormu.Mevcut" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="ParolaFormu.Yeni" class="form-label"></label>
+                    <input asp-for="ParolaFormu.Yeni" class="form-control" autocomplete="new-password" aria-describedby="yeniParolaYardim" />
+                    <div id="yeniParolaYardim" class="form-text">En az @UreticiGirisKurallari.AsgariParolaUzunlugu karakter.</div>
+                    <span asp-validation-for="ParolaFormu.Yeni" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="ParolaFormu.YeniTekrar" class="form-label"></label>
+                    <input asp-for="ParolaFormu.YeniTekrar" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="ParolaFormu.YeniTekrar" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary">Parolayı değiştir</button>
+            </form>
+            <p class="small text-muted mt-3">Parolanızı unutursanız kooperatiften yeni giriş kodu isteyin.</p>
+        </section>
+    </div>
+</div>

@@ -1,0 +1,52 @@
+@page
+@model SiirtFistik.Web.Pages.Panel.Odemeler.HazirlaModel
+@{
+    ViewData["Title"] = "Ödeme listesi hazırla";
+    var s = Model.Onizleme;
+    var k = Model.Kesinti;
+}
+<h1 class="h3 mb-1">Ödeme listesi hazırla</h1>
+<p class="text-muted mb-3">
+    Kalitesi belirlenmiş ve tartım gününün fiyatı girilmiş tüm teslimatlar üretici üretici toplanır.
+    Kesintiler: stopaj @Bicim.Yuzde(k.StopajYuzde), borsa tescil @Bicim.Yuzde(k.BorsaTescilYuzde), Bağ-Kur @Bicim.Yuzde(k.BagKurYuzde). Açık avans netten düşülür.
+</p>
+
+@if (s.FiyatiOlmayanTeslimatSayisi > 0)
+{
+    <div class="alert alert-warning">
+        Fiyatı girilmemiş günlerin @s.FiyatiOlmayanTeslimatSayisi teslimatı listeye alınmadı.
+        <a asp-page="/Panel/Fiyatlar/Index">Günlük fiyata git</a>
+    </div>
+}
+@if (s.Atlananlar.Count > 0)
+{
+    <h2 class="h6">Listeye alınamayan üreticiler</h2>
+    <table class="table table-sm align-middle mb-4">
+        <thead><tr><th>Üretici</th><th>Neden</th></tr></thead>
+        <tbody>
+            @foreach (var a in s.Atlananlar)
+            {
+                <tr>
+                    <td><a asp-page="/Panel/Ureticiler/Detay" asp-route-id="@a.UreticiId">@a.AdSoyad</a></td>
+                    <td>@a.Neden</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (s.Liste is null)
+{
+    <p class="text-muted">Listeye alınacak teslimat yok.</p>
+    <a asp-page="Index" class="btn btn-outline-secondary">Ödemelere dön</a>
+}
+else
+{
+    <h2 class="h5">Önizleme</h2>
+    <partial name="_Satirlar" model="s.Liste" />
+    <form method="post" class="d-flex gap-2 align-items-center">
+        <button type="submit" class="btn btn-primary">Listeyi kaydet ve onaya gönder</button>
+        <a asp-page="Index" class="btn btn-link">Vazgeç</a>
+    </form>
+    <p class="small text-muted mt-2">Kaydedilince teslimatların fiyatı ve hakedişi dondurulur; liste onaylanana ya da geri çevrilene kadar bu teslimatlar iptal edilemez.</p>
+}
