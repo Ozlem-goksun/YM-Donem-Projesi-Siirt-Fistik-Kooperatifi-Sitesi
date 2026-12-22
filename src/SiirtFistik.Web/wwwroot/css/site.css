@@ -453,7 +453,7 @@ body.panel-giris { margin-bottom: 0; min-height: 100vh; display: flex; flex-dire
   border-radius: var(--yaricap); border-top: 4px solid var(--bordo); }
 .giris-yan-baslik { font-size: clamp(1.6rem, 1rem + 1.2vw, 2.2rem); margin-bottom: .5rem; }
 .giris-yan p { font-size: 1rem; margin-bottom: 0; }
-.giris-form-yan { display: flex; flex-direction: column; justify-content: center; padding: 3rem 1.5rem 3rem 4rem; }
+.giris-form-yan { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 3rem clamp(1.5rem, 4vw, 4rem); }
 .giris-kutu { width: 100%; max-width: 400px; }
 .giris-kutu-genis { max-width: 620px; }
 .giris-baslik { font-size: 1.6rem; margin-bottom: .5rem; }
