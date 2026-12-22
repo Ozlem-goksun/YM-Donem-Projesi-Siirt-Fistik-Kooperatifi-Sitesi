@@ -51,6 +51,25 @@
             <a asp-page="/Kayit" asp-route-ReturnUrl="@Model.ReturnUrl">Kayıt olun</a>; birkaç dakika sürer.
             Dükkân ya da şirket olarak kaydolursanız yönetim onayından sonra toptan fiyattan alabilirsiniz.
         </div>
+        @if (Model.OrnekGirisAcik)
+        {
+            <div class="giris-ornek">
+                <p class="giris-ornek-baslik">Sunum ve deneme için: bilgi girmeden giriş</p>
+                <form method="post" asp-page-handler="OrnekMusteri">
+                    <input type="hidden" name="rol" value="Musteri" />
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <input type="hidden" name="firma" value="false" />
+                    <button type="submit" class="btn btn-outline-secondary w-100">Örnek müşteri olarak gir <span class="giris-ornek-ad">Elif Yıldız · bireysel</span></button>
+                </form>
+                <form method="post" asp-page-handler="OrnekMusteri">
+                    <input type="hidden" name="rol" value="Musteri" />
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <input type="hidden" name="firma" value="true" />
+                    <button type="submit" class="btn btn-outline-secondary w-100">Örnek firma olarak gir <span class="giris-ornek-ad">Aydın Kuruyemiş · onaylı, toptan koli alır</span></button>
+                </form>
+                <p class="giris-ornek-not">Temsili hesaplar; yalnızca geliştirme ortamında görünür.</p>
+            </div>
+        }
     }
     else if (sekme == GirisSekmesi.Uretici)
     {
@@ -96,6 +115,17 @@
             <a asp-page="/Hesabim/IlkGiris">bu kodla parolanızı belirleyin</a>.
             Parolanızı unuttuysanız da yeni kod isteyin.
         </div>
+        @if (Model.OrnekGirisAcik && Model.OrnekUreticiAdi is { } ornekAd)
+        {
+            <div class="giris-ornek">
+                <p class="giris-ornek-baslik">Sunum ve deneme için: bilgi girmeden giriş</p>
+                <form method="post" asp-page-handler="OrnekUretici">
+                    <input type="hidden" name="rol" value="Uretici" />
+                    <button type="submit" class="btn btn-outline-secondary w-100">Örnek üretici olarak gir <span class="giris-ornek-ad">@ornekAd · ortak</span></button>
+                </form>
+                <p class="giris-ornek-not">Örnek veriden teslimatı en çok olan ortak; yalnızca geliştirme ortamında görünür.</p>
+            </div>
+        }
     }
     else
     {

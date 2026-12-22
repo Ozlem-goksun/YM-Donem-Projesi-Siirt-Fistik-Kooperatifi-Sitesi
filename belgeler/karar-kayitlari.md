@@ -811,3 +811,22 @@ Kararları proje sahibi verir. Claude seçenekleri ve ödünleşimleri hazırlar
     12. Kapanış
   - Çıkan bölümler: öz ve araz, alıştırma, aynı cümle üç uygulama, derleyici ve LLM, Brooks'un önerileri, Naur, belirsizlik tablosu, vurgu, kapsam diyagramı, kalite senaryosu, sözleşme, bilgi gizleme, bağlaşım.
   - Önceki 26 bölümlük sürüm `sunum/tam-surum.html` olarak saklandı. Soru-cevapta ya da yedek slayt olarak kullanılabilir.
+
+## KK-047 · Sunum için bilgi girmeden örnek hesapla giriş
+- **Tarih:** 2026-12-22
+- **Bağlam:** Proje sahibi, sunumda hızlı göstermek için üretici ve müşteri girişine bilgi girmeden temsili hesapla giriş yapan bir düğme istedi.
+- **Karar:**
+  - Giriş sayfasına üç düğme eklendi:
+    - Üretici sekmesinde "Örnek üretici olarak gir": örnek veriden teslimatı en çok olan ortak üretici.
+    - Müşteri sekmesinde "Örnek müşteri olarak gir": Elif Yıldız, bireysel.
+    - Müşteri sekmesinde "Örnek firma olarak gir": Aydın Kuruyemiş, yönetimce onaylı; toptan koli alabilir.
+  - Hesaplar sistemin kendi kurallarıyla açılır (`Veri/OrnekHesaplar.cs`):
+    - Üreticiye giriş kodu verilip ilk parola belirlenir.
+    - Müşteri kayıt olur; firma onaylanır.
+    - Parolalar rastgeledir ve hiçbir yerde gösterilmez. Parolası zaten olan hesaba dokunulmaz.
+    - Sayfa açılırken (GET) veritabanı değişmez; hesap yalnızca düğmeye basınca açılır.
+  - KB-UG-10 kabul kriteri eklendi.
+- **Claude'un önerdiği güvenlik sınırı (gözden geçirilecek):**
+  - Parolasız giriş, gerçek sitede arka kapı olur.
+  - Bu yüzden düğmeler yalnızca geliştirme ortamında (`ASPNETCORE_ENVIRONMENT=Development`) görünür ve çalışır.
+  - Yayın ortamında düğmeler görünmez; istek gelirse 404 döner. Bu, geçici sunucuda iki ortamda da denendi.

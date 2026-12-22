@@ -156,6 +156,7 @@ Oranlar `appsettings.json` → `Kesintiler` bölümündedir ve örnektir; mevzua
 | KB-UG-07 | Hesabım; bakiye özetini (alacak, onay bekleyen ödeme, açık avans, ödenen), son ilan edilen fiyatı, teslimatları (durum, sınıf, ödemeye esas, hakediş), panelle aynı fişi, ödemeleri (geri çevrilen listeler hariç), avansları ve kayıtlı bilgileri gösterir. Bakiye panelle aynı kuralla hesaplanır (KB-B-02). IBAN ilk ve son 4 karakteri dışında maskelenir. | KK-037 |
 | KB-UG-08 | Üretici IBAN'ını mevcut parolasıyla değiştirebilir. Yeni IBAN KB-U-10'a uymalıdır, boş ya da aynı olamaz. Personelin ya da üreticinin yaptığı IBAN değişikliğinin zamanı ve değiştireni saklanır (ilk kayıt değişiklik sayılmaz) ve panelde gösterilir. Hazırlanmış listedeki ödeme, liste hazırlanırken kayıtlı olan IBAN'a gider; liste hazırlandıktan sonra IBAN'ı değişen üretici, onaydan önce liste sayfasında uyarıyla gösterilir. | KK-037 |
 | KB-UG-09 | Hesabım'da parola değişikliği personeldekiyle aynı kurala uyar (KB-P-09). Parola değişince diğer cihazlardaki oturumlar kapanır, bu oturum sürer. | KK-037 |
+| KB-UG-10 | Geliştirme ortamında giriş sayfasının Üretici sekmesinde "Örnek üretici olarak gir", Müşteri sekmesinde "Örnek müşteri olarak gir" (bireysel) ve "Örnek firma olarak gir" (onaylı firma) düğmeleri vardır; bilgi girmeden örnek hesapla oturum açar. Örnek hesap yoksa sistemin kendi akışıyla açılır, parolası rastgeledir ve gösterilmez; parolası olan hesaba dokunulmaz. Yayın ortamında düğmeler görünmez, istek gelirse 404 döner. | KK-047 |
 
 ## Duyuru ve ana site (KB-D)
 

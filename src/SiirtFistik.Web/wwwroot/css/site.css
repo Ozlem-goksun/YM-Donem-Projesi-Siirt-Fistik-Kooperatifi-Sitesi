@@ -472,6 +472,12 @@ body.panel-giris { margin-bottom: 0; min-height: 100vh; display: flex; flex-dire
 .giris-uretici:not(:has(input[name="Uretici.OrtakMi"]:checked)) .ortak-no-alani { display: none; }
 .giris-ilk { margin-top: 1.25rem; padding: .85rem 1rem; background: var(--kabuk); border-radius: 4px; font-size: .9rem; }
 .giris-ilk a { color: var(--bordo); font-weight: 600; }
+/* Örnek hesapla giriş (KK-047): yalnızca geliştirme ortamında görünür */
+.giris-ornek { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px dashed var(--kabuk-koyu); display: grid; gap: .5rem; }
+.giris-ornek-baslik { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--metin-soluk); }
+.giris-ornek .btn { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
+.giris-ornek-ad { font-size: .78rem; font-weight: 400; opacity: .8; }
+.giris-ornek-not { margin: 0; font-size: .78rem; color: var(--metin-soluk); }
 .giris-kod { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.6rem; font-weight: 700; letter-spacing: .12em; }
 @media (max-width: 991.98px) {
   .giris-alan { grid-template-columns: 1fr; }

@@ -27,8 +27,12 @@ public enum GirisSekmesi
 /// </summary>
 public class GirisModel(VeriTabani db, IPasswordHasher<Veri.Personel> ozetleyici,
     IPasswordHasher<Uretici> ureticiOzetleyici, IPasswordHasher<SiirtFistik.Cekirdek.Satis.Musteri> musteriOzetleyici,
-    TimeProvider saat) : PageModel
+    TimeProvider saat, IWebHostEnvironment ortam) : PageModel
 {
+    /// <summary>Bilgi girmeden örnek hesapla giriş düğmeleri yalnızca geliştirme ortamında (KK-047).</summary>
+    public bool OrnekGirisAcik => ortam.IsDevelopment();
+    public string? OrnekUreticiAdi { get; private set; }
+
     [BindProperty] public MusteriGirdisi Musteri { get; set; } = new();
     [BindProperty] public GirisGirdisi Girdi { get; set; } = new();
     [BindProperty] public UreticiGirdisi Uretici { get; set; } = new();
@@ -57,6 +61,8 @@ public class GirisModel(VeriTabani db, IPasswordHasher<Veri.Personel> ozetleyici
             return RedirectToPage("/Siparislerim/Index");
         if (PersonelGorunumu && !await db.Personeller.AnyAsync())
             return RedirectToPage("/Panel/Kurulum");
+        if (OrnekGirisAcik && Sekme == GirisSekmesi.Uretici)
+            OrnekUreticiAdi = (await OrnekHesaplar.UreticiSecAsync(db))?.AdSoyad;
         return Page();
     }
 
@@ -95,6 +101,36 @@ public class GirisModel(VeriTabani db, IPasswordHasher<Veri.Personel> ozetleyici
 
         await Oturum.AcAsync(HttpContext, p);
         return LocalRedirect(Url.IsLocalUrl(ReturnUrl) && ReturnUrl!.StartsWith("/panel", StringComparison.OrdinalIgnoreCase) ? ReturnUrl : "/Panel");
+    }
+
+    /// <summary>Örnek üreticiyle bilgi girmeden giriş (KK-047). Yayında 404.</summary>
+    public async Task<IActionResult> OnPostOrnekUreticiAsync()
+    {
+        if (!OrnekGirisAcik)
+            return NotFound();
+        var u = await OrnekHesaplar.UreticiAsync(db, ureticiOzetleyici, saat.GetLocalNow().DateTime);
+        if (u is null)
+        {
+            ModelState.AddModelError("", "Örnek üretici bulunamadı: veritabanında üretici yok.");
+            return Page();
+        }
+        await Oturum.AcAsync(HttpContext, u);
+        return LocalRedirect("/hesabim");
+    }
+
+    /// <summary>Örnek müşteriyle (bireysel ya da onaylı firma) bilgi girmeden giriş (KK-047). Yayında 404.</summary>
+    public async Task<IActionResult> OnPostOrnekMusteriAsync(bool firma)
+    {
+        if (!OrnekGirisAcik)
+            return NotFound();
+        var m = await OrnekHesaplar.MusteriAsync(db, musteriOzetleyici, firma, saat.GetLocalNow().DateTime);
+        if (m is null)
+        {
+            ModelState.AddModelError("", "Örnek müşteri hesabı açılamadı.");
+            return Page();
+        }
+        await Oturum.AcAsync(HttpContext, m);
+        return LocalRedirect(MusteriDonusAdresi(Url, ReturnUrl));
     }
 
     private async Task<IActionResult> UreticiGirisiAsync()
